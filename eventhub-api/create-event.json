@@ -1,0 +1,28 @@
+{
+  "title": "Unauthorized Event",
+  "category": "Music",
+  "eventType": "Concert",
+  "venue": "Hall A",
+  "address": "Address 1",
+  "city": "Athens",
+  "country": "Greece",
+  "latitude": 37.98,
+  "longitude": 23.72,
+  "startDateTime": "2026-06-20T20:00:00",
+  "endDateTime": "2026-06-20T23:00:00",
+  "capacity": 100,
+  "description": "Should fail",
+  "organizerId": 1,
+  "ticketTypes": [
+    {
+      "name": "General",
+      "price": 20.00,
+      "quantity": 80
+    },
+    {
+      "name": "Student",
+      "price": 10.00,
+      "quantity": 20
+    }
+  ]
+}

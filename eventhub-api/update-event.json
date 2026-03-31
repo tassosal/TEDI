@@ -1,0 +1,27 @@
+{
+  "title": "Updated Event",
+  "category": "Music",
+  "eventType": "Concert",
+  "venue": "Athens Arena",
+  "address": "New Address 22",
+  "city": "Athens",
+  "country": "Greece",
+  "latitude": 37.99,
+  "longitude": 23.73,
+  "startDateTime": "2026-06-26T21:00:00",
+  "endDateTime": "2026-06-26T23:30:00",
+  "capacity": 120,
+  "description": "Updated event",
+  "ticketTypes": [
+    {
+      "name": "General",
+      "price": 25.00,
+      "quantity": 90
+    },
+    {
+      "name": "Student",
+      "price": 12.00,
+      "quantity": 30
+    }
+  ]
+}
