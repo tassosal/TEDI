@@ -21,33 +21,30 @@ export default function Login() {
   };
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        marginTop: "100px"
-      }}
-    >
-      <h2>Login</h2>
+    <div className="card form-card">
+      <h2 className="page-title">Login</h2>
 
-      <input
-        type="text"
-        placeholder="Username"
-        value={form.username}
-        onChange={(e) => setForm({ ...form, username: e.target.value })}
-        style={{ marginBottom: "10px", padding: "8px", width: "200px" }}
-      />
+      <div className="form-grid">
+        <input
+          className="input"
+          type="text"
+          placeholder="Username"
+          value={form.username}
+          onChange={(e) => setForm({ ...form, username: e.target.value })}
+        />
 
-      <input
-        type="password"
-        placeholder="Password"
-        value={form.password}
-        onChange={(e) => setForm({ ...form, password: e.target.value })}
-        style={{ marginBottom: "10px", padding: "8px", width: "200px" }}
-      />
+        <input
+          className="input"
+          type="password"
+          placeholder="Password"
+          value={form.password}
+          onChange={(e) => setForm({ ...form, password: e.target.value })}
+        />
 
-      <button onClick={handleLogin}>Login</button>
+        <button className="button" onClick={handleLogin}>
+          Login
+        </button>
+      </div>
     </div>
   );
 }

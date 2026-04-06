@@ -21,10 +21,7 @@ export default function CreateEvent() {
   const handleSubmit = async () => {
     try {
       await api.post("/events", {
-        // 👇 user inputs
         ...form,
-
-        // 👇 hidden defaults (backend requirements)
         address: "Default Address",
         country: "Greece",
         latitude: 37.98,
@@ -51,23 +48,25 @@ export default function CreateEvent() {
   };
 
   return (
-    <div>
-      <h2>Create Event</h2>
+    <div className="card form-card">
+      <h2 className="page-title">Create Event</h2>
 
-      <input name="title" placeholder="Title" onChange={handleChange} />
-      <input name="category" placeholder="Category" onChange={handleChange} />
-      <input name="eventType" placeholder="Type" onChange={handleChange} />
-      <input name="venue" placeholder="Venue" onChange={handleChange} />
-      <input name="city" placeholder="City" onChange={handleChange} />
+      <div className="form-grid">
+        <input className="input" name="title" placeholder="Title" onChange={handleChange} />
+        <input className="input" name="category" placeholder="Category" onChange={handleChange} />
+        <input className="input" name="eventType" placeholder="Type" onChange={handleChange} />
+        <input className="input" name="venue" placeholder="Venue" onChange={handleChange} />
+        <input className="input" name="city" placeholder="City" onChange={handleChange} />
 
-      <select name="status" onChange={handleChange}>
-        <option value="">Select status</option>
-        <option value="DRAFT">DRAFT</option>
-        <option value="PUBLISHED">PUBLISHED</option>
-        <option value="CANCELLED">CANCELLED</option>
-      </select>
+        <select className="select" name="status" value={form.status} onChange={handleChange}>
+          <option value="DRAFT">DRAFT</option>
+          <option value="PUBLISHED">PUBLISHED</option>
+        </select>
 
-      <button onClick={handleSubmit}>Create</button>
+        <button className="button" onClick={handleSubmit}>
+          Create
+        </button>
+      </div>
     </div>
   );
 }

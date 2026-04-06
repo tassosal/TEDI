@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import "./App.css";
 import Login from "./pages/Login";
 import Events from "./pages/Events";
 import CreateEvent from "./pages/CreateEvent";
@@ -6,11 +7,15 @@ import CreateEvent from "./pages/CreateEvent";
 function App() {
   return (
     <BrowserRouter>
-      <div style={{ padding: "20px" }}>
-        <nav style={{ marginBottom: "20px" }}>
-          <Link to="/" style={{ marginRight: "10px" }}>Events</Link>
-          <Link to="/login">Login</Link>
-          <Link to="/create" style={{ marginLeft: "10px" }}>Create</Link>
+      <div className="app-shell">
+        <nav className="navbar">
+          <div className="nav-left">EventHub</div>
+
+          <div className="nav-links">
+            <Link to="/">Events</Link>
+            <Link to="/login">Login</Link>
+            <Link to="/create">Create</Link>
+          </div>
         </nav>
 
         <Routes>

@@ -6,41 +6,37 @@ export default function Events() {
 
   useEffect(() => {
     api.get("/events")
-      .then((res) => {
-        console.log("EVENTS RESPONSE:", res);
-        console.log("EVENTS DATA:", res.data);
-        setEvents(res.data);
-      })
-      .catch((err) => {
-        console.error("EVENTS ERROR:", err);
-      });
+      .then((res) => setEvents(res.data))
+      .catch((err) => console.error("EVENTS ERROR:", err));
   }, []);
 
   return (
     <div>
-      <h2>Events</h2>
+      <h2 className="page-title">Events</h2>
 
       {events.length === 0 ? (
-        <p>No events found.</p>
+        <div className="card empty-state">No events found.</div>
       ) : (
-        events.map((event) => (
-          <div
-            key={event.id}
-            style={{
-              border: "1px solid #ccc",
-              padding: "12px",
-              marginBottom: "12px",
-              borderRadius: "8px"
-            }}
-          >
-            <h3>{event.title}</h3>
-            <p><strong>Category:</strong> {event.category}</p>
-            <p><strong>Type:</strong> {event.eventType}</p>
-            <p><strong>Venue:</strong> {event.venue}</p>
-            <p><strong>City:</strong> {event.city}</p>
-            <p><strong>Status:</strong> {event.status}</p>
-          </div>
-        ))
+        <div className="events-grid">
+          {events.map((event) => (
+            <div key={event.id} className="card event-card">
+              <h3>{event.title}</h3>
+
+              <div className="event-meta">
+                <div><strong>Category:</strong> {event.category}</div>
+                <div><strong>Type:</strong> {event.eventType}</div>
+                <div><strong>Venue:</strong> {event.venue}</div>
+                <div><strong>City:</strong> {event.city}</div>
+              </div>
+
+              <span
+                className={`badge ${event.status?.toLowerCase() === "published" ? "published" : "draft"}`}
+              >
+                {event.status}
+              </span>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
