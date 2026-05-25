@@ -65,6 +65,16 @@ a:hover {
   flex-wrap: wrap;
 }
 
+.nav-links span {
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.nav-links .button {
+  width: auto;
+  padding: 8px 14px;
+}
+
 .page-title {
   text-align: center;
   margin: 0 0 24px;
