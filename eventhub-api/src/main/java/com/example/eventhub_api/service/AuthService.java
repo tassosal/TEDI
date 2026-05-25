@@ -51,10 +51,11 @@ public class AuthService {
         userRepository.save(user);
 
         return AuthResponse.builder()
-                .token(null)
-                .username(user.getUsername())
-                .role(user.getRole().name())
-                .build();
+            .token(null)
+            .id(user.getId())
+            .username(user.getUsername())
+            .role(user.getRole().name())
+            .build();
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -79,9 +80,10 @@ public class AuthService {
         String token = jwtService.generateToken(new UserDetailsAdapter(user), user.getRole().name());
 
         return AuthResponse.builder()
-                .token(token)
-                .username(user.getUsername())
-                .role(user.getRole().name())
-                .build();
+            .token(token)
+            .id(user.getId())
+            .username(user.getUsername())
+            .role(user.getRole().name())
+            .build();
     }
 }

@@ -4,6 +4,7 @@ import Login from "./pages/Login";
 import Events from "./pages/Events";
 import CreateEvent from "./pages/CreateEvent";
 import MyBookings from "./pages/MyBookings";
+import AdminDashboard from "./pages/AdminDashboard";
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
             <Link to="/login">Login</Link>
             <Link to="/create">Create</Link>
             <Link to="/my-bookings">My Bookings</Link>
+            <Link to="/admin">Admin</Link>
           </div>
         </nav>
 
@@ -25,6 +27,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/create" element={<CreateEvent />} />
           <Route path="/my-bookings" element={<MyBookings />} />
+          <Route path="/admin" element={<AdminDashboard />} />
         </Routes>
       </div>
     </BrowserRouter>
