@@ -5,11 +5,18 @@ import Events from "./pages/Events";
 import CreateEvent from "./pages/CreateEvent";
 import MyBookings from "./pages/MyBookings";
 import AdminDashboard from "./pages/AdminDashboard";
+import EventDetails from "./pages/EventDetails";
 
 function Navbar() {
   const navigate = useNavigate();
+
   const token = localStorage.getItem("token");
+  const role = localStorage.getItem("role");
   const username = localStorage.getItem("username");
+
+  const isAdmin = role === "ADMIN";
+  const isOrganizer = role === "ORGANIZER";
+  const isAttendee = role === "ATTENDEE";
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -17,7 +24,6 @@ function Navbar() {
     localStorage.removeItem("username");
     localStorage.removeItem("userId");
 
-    alert("Logged out successfully");
     navigate("/login");
   };
 
@@ -27,13 +33,22 @@ function Navbar() {
 
       <div className="nav-links">
         <Link to="/">Events</Link>
-        <Link to="/create">Create</Link>
-        <Link to="/my-bookings">My Bookings</Link>
-        <Link to="/admin">Admin</Link>
 
-        {!token ? (
-          <Link to="/login">Login</Link>
-        ) : (
+        {!token && <Link to="/login">Login</Link>}
+
+        {token && isAttendee && (
+          <Link to="/my-bookings">My Bookings</Link>
+        )}
+
+        {token && (isAdmin || isOrganizer) && (
+          <Link to="/create">Create</Link>
+        )}
+
+        {token && isAdmin && (
+          <Link to="/admin">Admin</Link>
+        )}
+
+        {token && (
           <>
             <span>Hi, {username}</span>
             <button className="button secondary" onClick={handleLogout}>
@@ -54,6 +69,7 @@ function App() {
 
         <Routes>
           <Route path="/" element={<Events />} />
+          <Route path="/events/:id" element={<EventDetails />} />
           <Route path="/login" element={<Login />} />
           <Route path="/create" element={<CreateEvent />} />
           <Route path="/my-bookings" element={<MyBookings />} />

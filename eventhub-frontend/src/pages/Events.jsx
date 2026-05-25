@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import { Link } from "react-router-dom";
 
 export default function Events() {
   const [events, setEvents] = useState([]);
   const [bookingForm, setBookingForm] = useState({});
+  const token = localStorage.getItem("token");
 
   const loadEvents = () => {
     api.get("/events")
@@ -63,12 +65,18 @@ export default function Events() {
 
   const handleBook = async (eventItem) => {
     const form = bookingForm[eventItem.id] || {};
-    const attendeeId = Number(form.attendeeId);
+
+    const attendeeId = Number(localStorage.getItem("userId"));
     const ticketTypeId = Number(form.ticketTypeId);
     const numberOfTickets = Number(form.numberOfTickets);
 
-    if (!attendeeId || !ticketTypeId || !numberOfTickets) {
-      alert("Fill attendeeId, ticket type, and number of tickets");
+    if (!attendeeId) {
+      alert("You must login first");
+      return;
+    }
+
+    if (!ticketTypeId || !numberOfTickets) {
+      alert("Select ticket type and number of tickets");
       return;
     }
 
@@ -118,6 +126,10 @@ export default function Events() {
               </span>
 
               <div className="actions">
+                <Link className="button secondary" to={`/events/${event.id}`}>
+                  Details
+                </Link>
+
                 {event.status === "DRAFT" && (
                   <button className="button" onClick={() => handlePublish(event.id)}>
                     Publish
@@ -135,20 +147,11 @@ export default function Events() {
                 </button>
               </div>
 
-              {event.status === "PUBLISHED" && (
+              {event.status === "PUBLISHED" && token &&(
                 <div style={{ marginTop: "18px" }}>
                   <h4 style={{ marginBottom: "10px" }}>Book tickets</h4>
 
                   <div className="form-grid">
-                    <input
-                      className="input"
-                      type="number"
-                      placeholder="Attendee ID"
-                      value={bookingForm[event.id]?.attendeeId || ""}
-                      onChange={(e) =>
-                        handleBookingChange(event.id, "attendeeId", e.target.value)
-                      }
-                    />
 
                     <select
                       className="select"
@@ -182,6 +185,13 @@ export default function Events() {
                   </div>
                 </div>
               )}
+
+              {event.status === "PUBLISHED" && !token && (
+                <p style={{ marginTop: "12px", color: "#94a3b8" }}>
+                  Login to book tickets
+                </p>
+              )}
+
             </div>
           ))}
         </div>

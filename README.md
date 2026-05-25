@@ -13,11 +13,15 @@ cd eventhub-frontend
 Then ctrl + click this: http://localhost:5173/
 
 
-# To login (Might be needed to create an event):
+# To login (Login as admin needed to create an event):
 
 Username: admin
 Password: admin123
 
+# As an atendee login (Cannot create or handle events):
+
+Username: user3
+Password: 123456
 
 # New user admin approval:
 
