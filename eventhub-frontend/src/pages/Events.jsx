@@ -7,6 +7,13 @@ export default function Events() {
   const [bookingForm, setBookingForm] = useState({});
   const token = localStorage.getItem("token");
 
+  const [filters, setFilters] = useState({
+    title: "",
+    city: "",
+    category: "",
+    status: ""
+  });
+
   const loadEvents = () => {
     api.get("/events")
       .then((res) => setEvents(res.data))
@@ -96,9 +103,102 @@ export default function Events() {
     }
   };
 
+  const handleFilterChange = (e) => {
+    setFilters({
+      ...filters,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const handleSearch = async () => {
+    try {
+      if (filters.title.trim()) {
+        const res = await api.get(`/events/search?title=${filters.title}`);
+        setEvents(res.data);
+        return;
+      }
+
+      const params = new URLSearchParams();
+
+      if (filters.city.trim()) params.append("city", filters.city);
+      if (filters.category.trim()) params.append("category", filters.category);
+      if (filters.status.trim()) params.append("status", filters.status);
+
+      const query = params.toString();
+
+      const res = query
+        ? await api.get(`/events/filter?${query}`)
+        : await api.get("/events");
+
+      setEvents(res.data);
+    } catch (err) {
+      console.error("SEARCH/FILTER ERROR:", err);
+      alert(err.response?.data?.error || "Failed to filter events");
+    }
+  };
+
+  const handleClearFilters = () => {
+    setFilters({
+      title: "",
+      city: "",
+      category: "",
+      status: ""
+    });
+
+    loadEvents();
+  };
+
   return (
     <div>
       <h2 className="page-title">Events</h2>
+
+      <div className="card" style={{ marginBottom: "20px" }}>
+        <div className="filter-grid">
+          <input
+            className="input"
+            name="title"
+            placeholder="Search by title"
+            value={filters.title}
+            onChange={handleFilterChange}
+          />
+
+          <input
+            className="input"
+            name="city"
+            placeholder="Filter by city"
+            value={filters.city}
+            onChange={handleFilterChange}
+          />
+
+          <input
+            className="input"
+            name="category"
+            placeholder="Filter by category"
+            value={filters.category}
+            onChange={handleFilterChange}
+          />
+
+          <select
+            className="select"
+            name="status"
+            value={filters.status}
+            onChange={handleFilterChange}
+          >
+            <option value="">All statuses</option>
+            <option value="DRAFT">DRAFT</option>
+            <option value="PUBLISHED">PUBLISHED</option>
+            <option value="CANCELLED">CANCELLED</option>
+          </select>
+
+          <button className="button" onClick={handleSearch}>
+            Search
+          </button>
+
+          <button className="button secondary" onClick={handleClearFilters}>
+            Clear
+          </button>
+        </div>
+      </div>
 
       {events.length === 0 ? (
         <div className="card empty-state">No events found.</div>
