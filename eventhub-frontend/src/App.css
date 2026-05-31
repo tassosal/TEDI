@@ -617,10 +617,31 @@ a:hover {
   line-height: 1.12;
 }
 
+.event-description-block {
+  position: relative;
+  min-height: calc(1.45em * 3);
+}
+
 .event-description {
   margin: 0;
-  min-height: 48px;
+  min-height: calc(1.45em * 3);
+  max-height: calc(1.45em * 3);
   color: #aeb8c8;
+  line-height: 1.45;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.description-read-more {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding-left: 34px;
+  color: #8dd9ca;
+  font-weight: 800;
+  background: linear-gradient(90deg, rgba(16, 20, 30, 0), rgba(16, 20, 30, 0.98) 28%);
 }
 
 .event-facts {
@@ -699,6 +720,78 @@ a:hover {
   gap: 18px;
 }
 
+.admin-page {
+  display: grid;
+  gap: 18px;
+}
+
+.admin-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.35fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.segmented-control {
+  display: inline-flex;
+  width: fit-content;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(17, 24, 39, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.segmented-control button,
+.user-list-item {
+  border: 0;
+  color: #cbd5e1;
+  cursor: pointer;
+  font: inherit;
+}
+
+.segmented-control button {
+  padding: 9px 13px;
+  border-radius: 10px;
+  background: transparent;
+  font-weight: 800;
+}
+
+.segmented-control button.active {
+  color: #f8fafc;
+  background: rgba(141, 217, 202, 0.13);
+}
+
+.user-list-panel {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+
+.user-list-item {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  border-radius: 12px;
+  background: transparent;
+}
+
+.user-list-item:hover,
+.user-list-item.active {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.user-list-item strong {
+  color: #f8fafc;
+}
+
+.user-list-item span {
+  color: #9ca3af;
+  font-size: 0.9rem;
+}
+
 .admin-user-card {
   display: grid;
   gap: 18px;
@@ -720,6 +813,72 @@ a:hover {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
+}
+
+.management-list {
+  display: grid;
+  gap: 18px;
+}
+
+.management-card {
+  display: grid;
+  gap: 16px;
+}
+
+.management-card-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.management-card-header h3 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 1.45rem;
+}
+
+.management-card-header p:not(.eyebrow) {
+  margin: 8px 0 0;
+  color: #aeb8c8;
+}
+
+.booking-table {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(141, 217, 202, 0.08);
+  border: 1px solid rgba(141, 217, 202, 0.14);
+}
+
+.booking-table h4,
+.booking-table p {
+  margin: 0;
+}
+
+.booking-rows {
+  display: grid;
+  gap: 8px;
+}
+
+.booking-row {
+  display: grid;
+  grid-template-columns: 0.5fr 1.1fr 1fr 0.8fr 0.7fr 0.9fr;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+}
+
+.booking-row strong {
+  color: #f8fafc;
+}
+
+.page-back-link {
+  width: fit-content;
 }
 
 @media (max-width: 640px) {
@@ -761,7 +920,13 @@ a:hover {
 
   .home-summary,
   .event-facts,
-  .detail-grid {
+  .detail-grid,
+  .admin-layout,
+  .booking-row {
     grid-template-columns: 1fr;
+  }
+
+  .management-card-header {
+    flex-direction: column;
   }
 }

@@ -129,6 +129,10 @@ public class EventService {
         event.setCapacity(request.getCapacity());
         event.setDescription(request.getDescription());
 
+        if (hasBookings) {
+            return eventRepository.save(event);
+        }
+
         event.getTicketTypes().clear();
 
         request.getTicketTypes().forEach(ticketRequest -> {

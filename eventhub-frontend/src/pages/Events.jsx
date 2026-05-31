@@ -7,7 +7,6 @@ export default function Events() {
   const [events, setEvents] = useState([]);
   const [bookingForm, setBookingForm] = useState({});
   const [message, setMessage] = useState(null);
-  const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const token = localStorage.getItem("token");
 
   const [filters, setFilters] = useState({
@@ -29,55 +28,6 @@ export default function Events() {
   useEffect(() => {
     loadEvents();
   }, []);
-
-  const handlePublish = async (id) => {
-    setMessage(null);
-
-    try {
-      const res = await api.put(`/events/${id}/publish`);
-      setEvents((prev) => prev.map((event) => (event.id === id ? res.data : event)));
-      setMessage({ type: "success", text: "Event published successfully." });
-    } catch (err) {
-      console.error("PUBLISH ERROR:", err);
-      setMessage({
-        type: "error",
-        text: err.response?.data?.error || "Failed to publish event."
-      });
-    }
-  };
-
-  const handleCancel = async (id) => {
-    setMessage(null);
-
-    try {
-      const res = await api.put(`/events/${id}/cancel`);
-      setEvents((prev) => prev.map((event) => (event.id === id ? res.data : event)));
-      setMessage({ type: "success", text: "Event cancelled." });
-    } catch (err) {
-      console.error("CANCEL ERROR:", err);
-      setMessage({
-        type: "error",
-        text: err.response?.data?.error || "Failed to cancel event."
-      });
-    }
-  };
-
-  const handleDelete = async (id) => {
-    setMessage(null);
-
-    try {
-      await api.delete(`/events/${id}`);
-      setEvents((prev) => prev.filter((event) => event.id !== id));
-      setPendingDeleteId(null);
-      setMessage({ type: "success", text: "Event deleted." });
-    } catch (err) {
-      console.error("DELETE ERROR:", err);
-      setMessage({
-        type: "error",
-        text: err.response?.data?.error || "Failed to delete event."
-      });
-    }
-  };
 
   const handleBookingChange = (eventId, field, value) => {
     setBookingForm((prev) => ({
@@ -196,6 +146,8 @@ export default function Events() {
     }).format(new Date(value));
   };
 
+  const hasLongDescription = (description) => (description || "").length > 145;
+
   return (
     <div className="events-page">
       <section className="events-heading">
@@ -279,9 +231,16 @@ export default function Events() {
                 <div className="event-card-body">
                   <p className="event-category">{event.category || "General"}</p>
                   <h3>{event.title}</h3>
-                  <p className="event-description">
-                    {event.description || "No description has been added for this event yet."}
-                  </p>
+                  <div className="event-description-block">
+                    <p className="event-description">
+                      {event.description || "No description has been added for this event yet."}
+                    </p>
+                    {hasLongDescription(event.description) && (
+                      <Link className="description-read-more" to={`/events/${event.id}`}>
+                        Read more
+                      </Link>
+                    )}
+                  </div>
 
                   <div className="event-facts">
                     <div>
@@ -307,34 +266,6 @@ export default function Events() {
                   <Link className="button secondary" to={`/events/${event.id}`}>
                     Details
                   </Link>
-
-                  {event.status === "DRAFT" && (
-                    <button className="button" onClick={() => handlePublish(event.id)}>
-                      Publish
-                    </button>
-                  )}
-
-                  {event.status === "PUBLISHED" && (
-                    <button className="button secondary" onClick={() => handleCancel(event.id)}>
-                      Cancel
-                    </button>
-                  )}
-
-                  {pendingDeleteId === event.id ? (
-                    <div className="inline-confirm">
-                      <span>Delete?</span>
-                      <button className="button secondary" onClick={() => handleDelete(event.id)}>
-                        Yes
-                      </button>
-                      <button className="button secondary" onClick={() => setPendingDeleteId(null)}>
-                        No
-                      </button>
-                    </div>
-                  ) : (
-                    <button className="button secondary" onClick={() => setPendingDeleteId(event.id)}>
-                      Delete
-                    </button>
-                  )}
                 </div>
 
                 {event.status === "PUBLISHED" && token && (

@@ -1,25 +1,28 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import api from "../api/axios";
 import StatusMessage from "../components/StatusMessage";
 
 export default function AdminDashboard() {
-  const [pendingUsers, setPendingUsers] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [selectedUserId, setSelectedUserId] = useState(null);
+  const [view, setView] = useState("pending");
   const [message, setMessage] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
 
-    api.get("/admin/users/pending")
+    api.get("/admin/users")
       .then((res) => {
-        if (isMounted) {
-          setPendingUsers(res.data);
-        }
+        if (!isMounted) return;
+
+        setUsers(res.data);
+        setSelectedUserId((currentId) => currentId || res.data[0]?.id || null);
       })
       .catch((err) => {
-        console.error("LOAD PENDING USERS ERROR:", err);
+        console.error("LOAD USERS ERROR:", err);
         setMessage({
           type: "error",
-          text: err.response?.data?.error || "Failed to load pending users."
+          text: err.response?.data?.error || "Failed to load users."
         });
       });
 
@@ -28,10 +31,19 @@ export default function AdminDashboard() {
     };
   }, []);
 
+  const visibleUsers = useMemo(() => {
+    if (view === "pending") {
+      return users.filter((user) => user.status === "PENDING");
+    }
+    return users;
+  }, [users, view]);
+
+  const selectedUser = visibleUsers.find((user) => user.id === selectedUserId) || visibleUsers[0];
+
   const approveUser = async (id) => {
     try {
-      await api.put(`/admin/users/${id}/approve`);
-      setPendingUsers((prev) => prev.filter((user) => user.id !== id));
+      const res = await api.put(`/admin/users/${id}/approve`);
+      setUsers((prev) => prev.map((user) => user.id === id ? res.data : user));
       setMessage({ type: "success", text: "User approved." });
     } catch (err) {
       console.error("APPROVE USER ERROR:", err);
@@ -44,8 +56,8 @@ export default function AdminDashboard() {
 
   const rejectUser = async (id) => {
     try {
-      await api.put(`/admin/users/${id}/reject`);
-      setPendingUsers((prev) => prev.filter((user) => user.id !== id));
+      const res = await api.put(`/admin/users/${id}/reject`);
+      setUsers((prev) => prev.map((user) => user.id === id ? res.data : user));
       setMessage({ type: "success", text: "User rejected." });
     } catch (err) {
       console.error("REJECT USER ERROR:", err);
@@ -57,48 +69,80 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div>
-      <h2 className="page-title">Admin Dashboard</h2>
+    <main className="admin-page">
+      <section className="events-heading">
+        <p className="eyebrow">Admin Workspace</p>
+        <h2>User Management</h2>
+        <p>Browse registered users, inspect their submitted details, and handle pending approvals.</p>
+      </section>
+
       <StatusMessage message={message} />
 
-      {pendingUsers.length === 0 ? (
-        <div className="card empty-state">No pending users.</div>
+      <div className="segmented-control">
+        <button className={view === "pending" ? "active" : ""} onClick={() => setView("pending")}>
+          Pending ({users.filter((user) => user.status === "PENDING").length})
+        </button>
+        <button className={view === "all" ? "active" : ""} onClick={() => setView("all")}>
+          All Users ({users.length})
+        </button>
+      </div>
+
+      {visibleUsers.length === 0 ? (
+        <div className="card empty-state">No users in this view.</div>
       ) : (
-        <div className="admin-user-grid">
-          {pendingUsers.map((user) => (
-            <div key={user.id} className="card admin-user-card">
+        <div className="admin-layout">
+          <div className="card user-list-panel">
+            {visibleUsers.map((user) => (
+              <button
+                className={`user-list-item ${selectedUser?.id === user.id ? "active" : ""}`}
+                key={user.id}
+                onClick={() => setSelectedUserId(user.id)}
+              >
+                <strong>{user.username}</strong>
+                <span>{user.firstName} {user.lastName}</span>
+                <span>{user.role} · {user.status}</span>
+              </button>
+            ))}
+          </div>
+
+          {selectedUser && (
+            <div className="card admin-user-card">
               <div className="admin-card-header">
                 <div>
-                  <p className="eyebrow">Pending approval</p>
-                  <h3>{user.username}</h3>
+                  <p className="eyebrow">User details</p>
+                  <h3>{selectedUser.username}</h3>
                 </div>
-                <span className="badge draft">{user.role}</span>
+                <span className={`badge ${selectedUser.status === "APPROVED" ? "published" : selectedUser.status === "REJECTED" ? "cancelled" : "draft"}`}>
+                  {selectedUser.status}
+                </span>
               </div>
 
               <div className="detail-grid">
-                <div><span>Full name</span><strong>{user.firstName} {user.lastName}</strong></div>
-                <div><span>Email</span><strong>{user.email}</strong></div>
-                <div><span>Phone</span><strong>{user.phone || "Not provided"}</strong></div>
-                <div><span>Address</span><strong>{user.address || "Not provided"}</strong></div>
-                <div><span>City</span><strong>{user.city || "Not provided"}</strong></div>
-                <div><span>Country</span><strong>{user.country || "Not provided"}</strong></div>
-                <div><span>AFM</span><strong>{user.afm || "Not provided"}</strong></div>
-                <div><span>Status</span><strong>{user.status}</strong></div>
+                <div><span>Full name</span><strong>{selectedUser.firstName} {selectedUser.lastName}</strong></div>
+                <div><span>Email</span><strong>{selectedUser.email}</strong></div>
+                <div><span>Phone</span><strong>{selectedUser.phone || "Not provided"}</strong></div>
+                <div><span>Role</span><strong>{selectedUser.role}</strong></div>
+                <div><span>Address</span><strong>{selectedUser.address || "Not provided"}</strong></div>
+                <div><span>City</span><strong>{selectedUser.city || "Not provided"}</strong></div>
+                <div><span>Country</span><strong>{selectedUser.country || "Not provided"}</strong></div>
+                <div><span>AFM</span><strong>{selectedUser.afm || "Not provided"}</strong></div>
               </div>
 
-              <div className="actions">
-                <button className="button" onClick={() => approveUser(user.id)}>
-                  Approve
-                </button>
+              {selectedUser.status === "PENDING" && (
+                <div className="actions">
+                  <button className="button" onClick={() => approveUser(selectedUser.id)}>
+                    Approve
+                  </button>
 
-                <button className="button secondary" onClick={() => rejectUser(user.id)}>
-                  Reject
-                </button>
-              </div>
+                  <button className="button secondary" onClick={() => rejectUser(selectedUser.id)}>
+                    Reject
+                  </button>
+                </div>
+              )}
             </div>
-          ))}
+          )}
         </div>
       )}
-    </div>
+    </main>
   );
 }

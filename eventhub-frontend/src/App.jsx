@@ -8,6 +8,8 @@ import AdminDashboard from "./pages/AdminDashboard";
 import EventDetails from "./pages/EventDetails";
 import Register from "./pages/Register";
 import Home from "./pages/Home";
+import MyEvents from "./pages/MyEvents";
+import EditEvent from "./pages/EditEvent";
 
 function Navbar() {
   const navigate = useNavigate();
@@ -44,7 +46,11 @@ function Navbar() {
         )}
 
         {token && (isAdmin || isOrganizer) && (
-          <Link to="/create">Create</Link>
+          <Link to="/my-events">My Events</Link>
+        )}
+
+        {token && (isAdmin || isOrganizer) && (
+          <Link to="/create">Create Event</Link>
         )}
 
         {token && isAdmin && (
@@ -91,9 +97,11 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/events" element={<Events />} />
           <Route path="/events/:id" element={<EventDetails />} />
+          <Route path="/events/:id/edit" element={<EditEvent />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/create" element={<CreateEvent />} />
+          <Route path="/my-events" element={<MyEvents />} />
           <Route path="/my-bookings" element={<MyBookings />} />
           <Route path="/admin" element={<AdminDashboard />} />
         </Routes>

@@ -55,7 +55,7 @@ public class SecurityConfig {
 
                         .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
 
-                        .requestMatchers(HttpMethod.GET, "/api/bookings/**").hasAnyAuthority("ROLE_ATTENDEE", "ROLE_ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/bookings/**").hasAnyAuthority("ROLE_ATTENDEE", "ROLE_ORGANIZER", "ROLE_ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/bookings/**").hasAnyAuthority("ROLE_ATTENDEE", "ROLE_ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/bookings/**").hasAnyAuthority("ROLE_ATTENDEE", "ROLE_ADMIN")
 
