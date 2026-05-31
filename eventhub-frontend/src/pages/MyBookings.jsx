@@ -1,29 +1,38 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import StatusMessage from "../components/StatusMessage";
 
 export default function MyBookings() {
   const [bookings, setBookings] = useState([]);
+  const [message, setMessage] = useState(null);
 
   const userId = localStorage.getItem("userId");
 
-  const loadBookings = async () => {
+  useEffect(() => {
     if (!userId) {
-      alert("You must login first");
       return;
     }
 
-    try {
-      const res = await api.get(`/bookings/my/${userId}`);
-      setBookings(res.data);
-    } catch (err) {
-      console.error("LOAD BOOKINGS ERROR:", err);
-      alert(err.response?.data?.error || "Failed to load bookings");
-    }
-  };
+    let isMounted = true;
 
-  useEffect(() => {
-    loadBookings();
-  }, []);
+    api.get(`/bookings/my/${userId}`)
+      .then((res) => {
+        if (isMounted) {
+          setBookings(res.data);
+        }
+      })
+      .catch((err) => {
+        console.error("LOAD BOOKINGS ERROR:", err);
+        setMessage({
+          type: "error",
+          text: err.response?.data?.error || "Failed to load bookings."
+        });
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [userId]);
 
   const handleCancelBooking = async (bookingId) => {
     try {
@@ -33,16 +42,20 @@ export default function MyBookings() {
         prev.map((booking) => booking.id === bookingId ? res.data : booking)
       );
 
-      alert("Booking cancelled");
+      setMessage({ type: "success", text: "Booking cancelled." });
     } catch (err) {
       console.error("CANCEL BOOKING ERROR:", err);
-      alert(err.response?.data?.error || "Failed to cancel booking");
+      setMessage({
+        type: "error",
+        text: err.response?.data?.error || "Failed to cancel booking."
+      });
     }
   };
 
   return (
     <div>
       <h2 className="page-title">My Bookings</h2>
+      <StatusMessage message={message} />
 
       {!userId ? (
         <div className="card empty-state">Please login first.</div>

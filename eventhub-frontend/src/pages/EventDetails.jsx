@@ -1,29 +1,40 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import api from "../api/axios";
+import StatusMessage from "../components/StatusMessage";
 
 export default function EventDetails() {
   const { id } = useParams();
   const [event, setEvent] = useState(null);
+  const [message, setMessage] = useState(null);
 
   useEffect(() => {
     api.get(`/events/${id}`)
       .then((res) => setEvent(res.data))
       .catch((err) => {
         console.error("EVENT DETAILS ERROR:", err);
-        alert(err.response?.data?.error || "Failed to load event");
+        setMessage({
+          type: "error",
+          text: err.response?.data?.error || "Failed to load event."
+        });
       });
   }, [id]);
 
   if (!event) {
-    return <div className="card empty-state">Loading event...</div>;
+    return (
+      <div className="card empty-state">
+        <StatusMessage message={message} />
+        {!message && "Loading event..."}
+      </div>
+    );
   }
 
   return (
     <div>
-      <Link to="/" className="button secondary">
+      <Link to="/events" className="button secondary">
         Back to Events
       </Link>
+      <StatusMessage message={message} />
 
       <div className="card event-card" style={{ marginTop: "20px" }}>
         <h2>{event.title}</h2>

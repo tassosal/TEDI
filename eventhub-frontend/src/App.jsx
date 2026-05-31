@@ -6,6 +6,8 @@ import CreateEvent from "./pages/CreateEvent";
 import MyBookings from "./pages/MyBookings";
 import AdminDashboard from "./pages/AdminDashboard";
 import EventDetails from "./pages/EventDetails";
+import Register from "./pages/Register";
+import Home from "./pages/Home";
 
 function Navbar() {
   const navigate = useNavigate();
@@ -29,12 +31,13 @@ function Navbar() {
 
   return (
     <nav className="navbar">
-      <div className="nav-left">EventHub</div>
+      <Link className="nav-left" to="/">EventHub</Link>
 
       <div className="nav-links">
-        <Link to="/">Events</Link>
+        <Link to="/events">Events</Link>
 
         {!token && <Link to="/login">Login</Link>}
+        {!token && <Link to="/register">Register</Link>}
 
         {token && isAttendee && (
           <Link to="/my-bookings">My Bookings</Link>
@@ -61,6 +64,23 @@ function Navbar() {
   );
 }
 
+function Footer() {
+  return (
+    <footer className="app-footer">
+      <div>
+        <strong>EventHub</strong>
+        <span>Event management and ticket reservations.</span>
+      </div>
+
+      <div className="footer-links">
+        <Link to="/events">Events</Link>
+        <Link to="/register">Register</Link>
+        <Link to="/login">Login</Link>
+      </div>
+    </footer>
+  );
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -68,13 +88,17 @@ function App() {
         <Navbar />
 
         <Routes>
-          <Route path="/" element={<Events />} />
+          <Route path="/" element={<Home />} />
+          <Route path="/events" element={<Events />} />
           <Route path="/events/:id" element={<EventDetails />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
           <Route path="/create" element={<CreateEvent />} />
           <Route path="/my-bookings" element={<MyBookings />} />
           <Route path="/admin" element={<AdminDashboard />} />
         </Routes>
+
+        <Footer />
       </div>
     </BrowserRouter>
   );
