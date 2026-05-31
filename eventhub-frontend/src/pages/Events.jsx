@@ -1,19 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import api from "../api/axios";
 import { Link } from "react-router-dom";
 import StatusMessage from "../components/StatusMessage";
+
+const categories = ["Music", "Sports", "Art", "Culture", "Movies", "Theatre", "Education", "Technology", "Food", "Other"];
+const pageSize = 6;
 
 export default function Events() {
   const [events, setEvents] = useState([]);
   const [bookingForm, setBookingForm] = useState({});
   const [message, setMessage] = useState(null);
+  const [page, setPage] = useState(1);
   const token = localStorage.getItem("token");
 
   const [filters, setFilters] = useState({
     title: "",
     city: "",
     category: "",
-    status: ""
+    status: "",
+    startFrom: "",
+    startTo: "",
+    sort: "soonest"
   });
 
   const loadEvents = () => {
@@ -84,38 +91,7 @@ export default function Events() {
       ...filters,
       [e.target.name]: e.target.value
     });
-  };
-
-  const handleSearch = async () => {
-    setMessage(null);
-
-    try {
-      if (filters.title.trim()) {
-        const res = await api.get(`/events/search?title=${filters.title}`);
-        setEvents(res.data);
-        return;
-      }
-
-      const params = new URLSearchParams();
-
-      if (filters.city.trim()) params.append("city", filters.city);
-      if (filters.category.trim()) params.append("category", filters.category);
-      if (filters.status.trim()) params.append("status", filters.status);
-
-      const query = params.toString();
-
-      const res = query
-        ? await api.get(`/events/filter?${query}`)
-        : await api.get("/events");
-
-      setEvents(res.data);
-    } catch (err) {
-      console.error("SEARCH/FILTER ERROR:", err);
-      setMessage({
-        type: "error",
-        text: err.response?.data?.error || "Failed to filter events."
-      });
-    }
+    setPage(1);
   };
 
   const handleClearFilters = () => {
@@ -123,10 +99,12 @@ export default function Events() {
       title: "",
       city: "",
       category: "",
-      status: ""
+      status: "",
+      startFrom: "",
+      startTo: "",
+      sort: "soonest"
     });
-
-    loadEvents();
+    setPage(1);
   };
 
   const getLowestPrice = (eventItem) => {
@@ -138,6 +116,39 @@ export default function Events() {
   const getAvailableTickets = (eventItem) =>
     (eventItem.ticketTypes || []).reduce((sum, ticket) => sum + Number(ticket.available || 0), 0);
 
+  const filteredEvents = useMemo(() => {
+    const startFrom = filters.startFrom ? new Date(`${filters.startFrom}T00:00:00`) : null;
+    const startTo = filters.startTo ? new Date(`${filters.startTo}T23:59:59`) : null;
+
+    return events
+      .filter((event) => {
+        const titleMatch = !filters.title.trim()
+          || event.title?.toLowerCase().includes(filters.title.trim().toLowerCase());
+        const cityMatch = !filters.city.trim()
+          || event.city?.toLowerCase().includes(filters.city.trim().toLowerCase());
+        const categoryMatch = !filters.category
+          || event.category?.toLowerCase() === filters.category.toLowerCase();
+        const statusMatch = !filters.status || event.status === filters.status;
+        const eventDate = event.startDateTime ? new Date(event.startDateTime) : null;
+        const fromMatch = !startFrom || (eventDate && eventDate >= startFrom);
+        const toMatch = !startTo || (eventDate && eventDate <= startTo);
+
+        return titleMatch && cityMatch && categoryMatch && statusMatch && fromMatch && toMatch;
+      })
+      .sort((a, b) => {
+        if (filters.sort === "price-low") {
+          return (getLowestPrice(a) ?? Number.MAX_SAFE_INTEGER) - (getLowestPrice(b) ?? Number.MAX_SAFE_INTEGER);
+        }
+        if (filters.sort === "availability") {
+          return getAvailableTickets(b) - getAvailableTickets(a);
+        }
+        return new Date(a.startDateTime || 0) - new Date(b.startDateTime || 0);
+      });
+  }, [events, filters]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredEvents.length / pageSize));
+  const visibleEvents = filteredEvents.slice((page - 1) * pageSize, page * pageSize);
+
   const formatDate = (value) => {
     if (!value) return "Date TBA";
     return new Intl.DateTimeFormat("en", {
@@ -147,6 +158,57 @@ export default function Events() {
   };
 
   const hasLongDescription = (description) => (description || "").length > 145;
+
+  const escapeXml = (value) =>
+    String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&apos;");
+
+  const downloadFile = (content, filename, type) => {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportJson = () => {
+    downloadFile(
+      JSON.stringify(filteredEvents, null, 2),
+      "eventhub-events.json",
+      "application/json"
+    );
+    setMessage({ type: "success", text: "Filtered events exported as JSON." });
+  };
+
+  const exportXml = () => {
+    const xml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      "<events>",
+      ...filteredEvents.map((event) => `  <event id="${escapeXml(event.id)}">
+    <title>${escapeXml(event.title)}</title>
+    <category>${escapeXml(event.category)}</category>
+    <type>${escapeXml(event.eventType)}</type>
+    <status>${escapeXml(event.status)}</status>
+    <venue>${escapeXml(event.venue)}</venue>
+    <city>${escapeXml(event.city)}</city>
+    <country>${escapeXml(event.country)}</country>
+    <startDateTime>${escapeXml(event.startDateTime)}</startDateTime>
+    <endDateTime>${escapeXml(event.endDateTime)}</endDateTime>
+    <capacity>${escapeXml(event.capacity)}</capacity>
+    <availableTickets>${escapeXml(getAvailableTickets(event))}</availableTickets>
+  </event>`),
+      "</events>"
+    ].join("\n");
+
+    downloadFile(xml, "eventhub-events.xml", "application/xml");
+    setMessage({ type: "success", text: "Filtered events exported as XML." });
+  };
 
   return (
     <div className="events-page">
@@ -162,159 +224,153 @@ export default function Events() {
       <StatusMessage message={message} />
 
       <div className="card filters-panel">
-        <div className="filter-grid">
-          <input
-            className="input"
-            name="title"
-            placeholder="Search by title"
-            value={filters.title}
-            onChange={handleFilterChange}
-          />
+        <div className="filter-grid enhanced">
+          <input className="input" name="title" placeholder="Search by title" value={filters.title} onChange={handleFilterChange} />
+          <input className="input" name="city" placeholder="Filter by city" value={filters.city} onChange={handleFilterChange} />
 
-          <input
-            className="input"
-            name="city"
-            placeholder="Filter by city"
-            value={filters.city}
-            onChange={handleFilterChange}
-          />
+          <select className="select" name="category" value={filters.category} onChange={handleFilterChange}>
+            <option value="">All categories</option>
+            {categories.map((category) => (
+              <option key={category} value={category}>{category}</option>
+            ))}
+          </select>
 
-          <input
-            className="input"
-            name="category"
-            placeholder="Filter by category"
-            value={filters.category}
-            onChange={handleFilterChange}
-          />
-
-          <select
-            className="select"
-            name="status"
-            value={filters.status}
-            onChange={handleFilterChange}
-          >
+          <select className="select" name="status" value={filters.status} onChange={handleFilterChange}>
             <option value="">All statuses</option>
             <option value="DRAFT">DRAFT</option>
             <option value="PUBLISHED">PUBLISHED</option>
             <option value="CANCELLED">CANCELLED</option>
           </select>
 
-          <button className="button" onClick={handleSearch}>
-            Search
-          </button>
+          <input className="input" name="startFrom" type="date" value={filters.startFrom} onChange={handleFilterChange} />
+          <input className="input" name="startTo" type="date" value={filters.startTo} onChange={handleFilterChange} />
+
+          <select className="select" name="sort" value={filters.sort} onChange={handleFilterChange}>
+            <option value="soonest">Soonest first</option>
+            <option value="price-low">Lowest price</option>
+            <option value="availability">Most available</option>
+          </select>
 
           <button className="button secondary" onClick={handleClearFilters}>
             Clear
           </button>
         </div>
+
+        <div className="results-toolbar">
+          <span>{filteredEvents.length} events found</span>
+          <div>
+            <button className="button secondary" onClick={exportJson} disabled={filteredEvents.length === 0}>
+              Export JSON
+            </button>
+            <button className="button secondary" onClick={exportXml} disabled={filteredEvents.length === 0}>
+              Export XML
+            </button>
+          </div>
+        </div>
       </div>
 
-      {events.length === 0 ? (
+      {filteredEvents.length === 0 ? (
         <div className="card empty-state">No events found.</div>
       ) : (
-        <div className="event-card-grid">
-          {events.map((event) => {
-            const lowestPrice = getLowestPrice(event);
-            const availableTickets = getAvailableTickets(event);
+        <>
+          <div className="event-card-grid">
+            {visibleEvents.map((event) => {
+              const lowestPrice = getLowestPrice(event);
+              const availableTickets = getAvailableTickets(event);
 
-            return (
-              <article key={event.id} className="event-card-v2">
-                <div className="event-card-top">
-                  <span className={`badge ${event.status?.toLowerCase() || "draft"}`}>
-                    {event.status}
-                  </span>
-                  <span className="event-price">
-                    {lowestPrice === null ? "No price" : `From €${lowestPrice}`}
-                  </span>
-                </div>
+              return (
+                <article key={event.id} className="event-card-v2">
+                  <div className="event-card-top">
+                    <span className={`badge ${event.status?.toLowerCase() || "draft"}`}>
+                      {event.status}
+                    </span>
+                    <span className="event-price">
+                      {lowestPrice === null ? "No price" : `From €${lowestPrice}`}
+                    </span>
+                  </div>
 
-                <div className="event-card-body">
-                  <p className="event-category">{event.category || "General"}</p>
-                  <h3>{event.title}</h3>
-                  <div className="event-description-block">
-                    <p className="event-description">
-                      {event.description || "No description has been added for this event yet."}
+                  <div className="event-card-body">
+                    <p className="event-category">{event.category || "General"}</p>
+                    <h3>{event.title}</h3>
+                    <div className="event-description-block">
+                      <p className="event-description">
+                        {event.description || "No description has been added for this event yet."}
+                      </p>
+                      {hasLongDescription(event.description) && (
+                        <Link className="description-read-more" to={`/events/${event.id}`}>
+                          Read more
+                        </Link>
+                      )}
+                    </div>
+
+                    <div className="event-facts">
+                      <div><span>When</span><strong>{formatDate(event.startDateTime)}</strong></div>
+                      <div><span>Where</span><strong>{event.city || "Location TBA"}</strong></div>
+                      <div><span>Venue</span><strong>{event.venue}</strong></div>
+                      <div><span>Available</span><strong>{availableTickets} / {event.capacity}</strong></div>
+                    </div>
+                  </div>
+
+                  <div className="event-card-actions">
+                    <Link className="button secondary" to={`/events/${event.id}`}>
+                      Details
+                    </Link>
+                  </div>
+
+                  {event.status === "PUBLISHED" && token && (
+                    <div className="booking-panel">
+                      <h4>Book tickets</h4>
+
+                      <div className="booking-grid">
+                        <select
+                          className="select"
+                          value={bookingForm[event.id]?.ticketTypeId || ""}
+                          onChange={(e) => handleBookingChange(event.id, "ticketTypeId", e.target.value)}
+                        >
+                          <option value="">Ticket type</option>
+                          {(event.ticketTypes || []).map((ticket) => (
+                            <option key={ticket.id} value={ticket.id}>
+                              {ticket.name} - €{ticket.price} ({ticket.available} available)
+                            </option>
+                          ))}
+                        </select>
+
+                        <input
+                          className="input"
+                          type="number"
+                          min="1"
+                          placeholder="Tickets"
+                          value={bookingForm[event.id]?.numberOfTickets || ""}
+                          onChange={(e) => handleBookingChange(event.id, "numberOfTickets", e.target.value)}
+                        />
+
+                        <button className="button" onClick={() => handleBook(event)}>
+                          Book
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {event.status === "PUBLISHED" && !token && (
+                    <p className="login-to-book">
+                      <Link to="/login">Login to book tickets</Link>
                     </p>
-                    {hasLongDescription(event.description) && (
-                      <Link className="description-read-more" to={`/events/${event.id}`}>
-                        Read more
-                      </Link>
-                    )}
-                  </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
 
-                  <div className="event-facts">
-                    <div>
-                      <span>When</span>
-                      <strong>{formatDate(event.startDateTime)}</strong>
-                    </div>
-                    <div>
-                      <span>Where</span>
-                      <strong>{event.city || "Location TBA"}</strong>
-                    </div>
-                    <div>
-                      <span>Venue</span>
-                      <strong>{event.venue}</strong>
-                    </div>
-                    <div>
-                      <span>Available</span>
-                      <strong>{availableTickets} / {event.capacity}</strong>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="event-card-actions">
-                  <Link className="button secondary" to={`/events/${event.id}`}>
-                    Details
-                  </Link>
-                </div>
-
-                {event.status === "PUBLISHED" && token && (
-                  <div className="booking-panel">
-                    <h4>Book tickets</h4>
-
-                    <div className="booking-grid">
-                      <select
-                        className="select"
-                        value={bookingForm[event.id]?.ticketTypeId || ""}
-                        onChange={(e) =>
-                          handleBookingChange(event.id, "ticketTypeId", e.target.value)
-                        }
-                      >
-                        <option value="">Ticket type</option>
-                        {(event.ticketTypes || []).map((ticket) => (
-                          <option key={ticket.id} value={ticket.id}>
-                            {ticket.name} - €{ticket.price} ({ticket.available} available)
-                          </option>
-                        ))}
-                      </select>
-
-                      <input
-                        className="input"
-                        type="number"
-                        min="1"
-                        placeholder="Tickets"
-                        value={bookingForm[event.id]?.numberOfTickets || ""}
-                        onChange={(e) =>
-                          handleBookingChange(event.id, "numberOfTickets", e.target.value)
-                        }
-                      />
-
-                      <button className="button" onClick={() => handleBook(event)}>
-                        Book
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {event.status === "PUBLISHED" && !token && (
-                  <p className="login-to-book">
-                    <Link to="/login">Login to book tickets</Link>
-                  </p>
-                )}
-              </article>
-            );
-          })}
-        </div>
+          <div className="pagination-bar">
+            <button className="button secondary" disabled={page === 1} onClick={() => setPage((current) => current - 1)}>
+              Previous
+            </button>
+            <span>Page {page} of {totalPages}</span>
+            <button className="button secondary" disabled={page === totalPages} onClick={() => setPage((current) => current + 1)}>
+              Next
+            </button>
+          </div>
+        </>
       )}
     </div>
   );

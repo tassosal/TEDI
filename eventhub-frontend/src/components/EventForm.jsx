@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import StatusMessage from "./StatusMessage";
+import MapPicker from "./MapPicker";
 
 const emptyForm = {
   title: "",
@@ -14,6 +15,8 @@ const emptyForm = {
   isMultiDay: false,
   durationDays: "",
   capacity: "",
+  latitude: "",
+  longitude: "",
   description: ""
 };
 
@@ -73,6 +76,8 @@ const buildInitialForm = (event) => {
     isMultiDay,
     durationDays: isMultiDay ? String(Math.max(Math.ceil(diffHours / 24), 1)) : "",
     capacity: event.capacity ? String(event.capacity) : "",
+    latitude: event.latitude ?? "",
+    longitude: event.longitude ?? "",
     description: event.description || ""
   };
 };
@@ -118,6 +123,14 @@ export default function EventForm({
         ticketIndex === index ? { ...ticket, [field]: value } : ticket
       )
     );
+  };
+
+  const handleMapChange = ({ lat, lng }) => {
+    setForm((prev) => ({
+      ...prev,
+      latitude: lat,
+      longitude: lng
+    }));
   };
 
   const addTicketType = () => {
@@ -174,8 +187,8 @@ export default function EventForm({
       address: form.address,
       city: form.city,
       country: form.country,
-      latitude: null,
-      longitude: null,
+      latitude: form.latitude === "" ? null : Number(form.latitude),
+      longitude: form.longitude === "" ? null : Number(form.longitude),
       startDateTime: form.startDateTime,
       endDateTime: formatLocalDateTime(endDate),
       capacity: Number(form.capacity),
@@ -215,10 +228,6 @@ export default function EventForm({
         <label className="field">
           <span>Event type *</span>
           <input className="input" name="eventType" placeholder="e.g. Concert, seminar, screening" value={form.eventType} onChange={handleChange} required />
-          <details className="field-help">
-            <summary>What is this?</summary>
-            <p>Use event type for the format of the event, such as concert, workshop, conference, screening, match, festival, or exhibition.</p>
-          </details>
         </label>
 
         <label className="field">
@@ -249,6 +258,11 @@ export default function EventForm({
           <span>Country</span>
           <input className="input" name="country" placeholder="Country" value={form.country} onChange={handleChange} />
         </label>
+
+        <div className="field full-span">
+          <span>Event map pin</span>
+          <MapPicker latitude={form.latitude} longitude={form.longitude} onChange={handleMapChange} />
+        </div>
 
         <label className="field">
           <span>Start date/time *</span>
