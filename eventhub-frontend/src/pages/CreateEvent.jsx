@@ -10,10 +10,10 @@ const initialForm = {
   address: "",
   city: "",
   country: "Greece",
-  latitude: "",
-  longitude: "",
   startDateTime: "",
-  endDateTime: "",
+  durationHours: "",
+  isMultiDay: false,
+  durationDays: "",
   capacity: "",
   description: ""
 };
@@ -22,6 +22,30 @@ const initialTicket = {
   name: "General",
   price: "",
   quantity: ""
+};
+
+const categories = [
+  "Music",
+  "Sports",
+  "Art",
+  "Culture",
+  "Movies",
+  "Theater",
+  "Education",
+  "Technology",
+  "Food",
+  "Business",
+  "Other"
+];
+
+const formatLocalDateTime = (date) => {
+  const pad = (value) => String(value).padStart(2, "0");
+
+  return [
+    date.getFullYear(),
+    pad(date.getMonth() + 1),
+    pad(date.getDate())
+  ].join("-") + `T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
 export default function CreateEvent() {
@@ -40,9 +64,11 @@ export default function CreateEvent() {
   );
 
   const handleChange = (e) => {
+    const { name, type, checked, value } = e.target;
+
     setForm({
       ...form,
-      [e.target.name]: e.target.value
+      [name]: type === "checkbox" ? checked : value
     });
   };
 
@@ -71,8 +97,18 @@ export default function CreateEvent() {
       return;
     }
 
-    if (new Date(form.endDateTime) <= new Date(form.startDateTime)) {
-      setMessage({ type: "error", text: "End date/time must be after the start date/time." });
+    if (!form.category) {
+      setMessage({ type: "error", text: "Select an event category." });
+      return;
+    }
+
+    if (form.isMultiDay && Number(form.durationDays) < 1) {
+      setMessage({ type: "error", text: "Set how many days the multi-day event lasts." });
+      return;
+    }
+
+    if (!form.isMultiDay && Number(form.durationHours) <= 0) {
+      setMessage({ type: "error", text: "Set the event duration in hours." });
       return;
     }
 
@@ -84,11 +120,29 @@ export default function CreateEvent() {
     setSubmitting(true);
 
     try {
+      const startDate = new Date(form.startDateTime);
+      const endDate = new Date(startDate);
+
+      if (form.isMultiDay) {
+        endDate.setDate(endDate.getDate() + Number(form.durationDays));
+      } else {
+        endDate.setMinutes(endDate.getMinutes() + Number(form.durationHours) * 60);
+      }
+
       await api.post("/events", {
-        ...form,
-        latitude: form.latitude ? Number(form.latitude) : null,
-        longitude: form.longitude ? Number(form.longitude) : null,
+        title: form.title,
+        category: form.category,
+        eventType: form.eventType,
+        venue: form.venue,
+        address: form.address,
+        city: form.city,
+        country: form.country,
+        latitude: null,
+        longitude: null,
+        startDateTime: form.startDateTime,
+        endDateTime: formatLocalDateTime(endDate),
         capacity: Number(form.capacity),
+        description: form.description,
         organizerId,
         ticketTypes: ticketTypes.map((ticket) => ({
           name: ticket.name,
@@ -127,7 +181,7 @@ export default function CreateEvent() {
       <section className="form-page-heading">
         <p className="eyebrow">Organizer Workspace</p>
         <h2>Create Event</h2>
-        <p>Set up the event details, venue, schedule, and ticket availability in one place.</p>
+        <p>Set up the event details, venue, schedule, and ticket availability in one place. Fields marked with * are required.</p>
       </section>
 
       <div className="card page-form-card">
@@ -138,37 +192,102 @@ export default function CreateEvent() {
             <h3>Event Details</h3>
           </div>
 
-          <input className="input" name="title" placeholder="Title" value={form.title} onChange={handleChange} required />
-          <input className="input" name="category" placeholder="Category" value={form.category} onChange={handleChange} />
-          <input className="input" name="eventType" placeholder="Event type" value={form.eventType} onChange={handleChange} required />
-          <input className="input" name="venue" placeholder="Venue" value={form.venue} onChange={handleChange} required />
-          <textarea className="textarea full-span" name="description" placeholder="Description" rows="4" value={form.description} onChange={handleChange} />
+          <label className="field">
+            <span>Title *</span>
+            <input className="input" name="title" placeholder="e.g. Athens Jazz Night" value={form.title} onChange={handleChange} required />
+          </label>
+
+          <label className="field">
+            <span>Category *</span>
+            <select className="select" name="category" value={form.category} onChange={handleChange} required>
+              <option value="">Select category</option>
+              {categories.map((category) => (
+                <option key={category} value={category}>{category}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="field">
+            <span>Event type *</span>
+            <input className="input" name="eventType" placeholder="e.g. Concert, seminar, screening" value={form.eventType} onChange={handleChange} required />
+          </label>
+
+          <label className="field">
+            <span>Venue *</span>
+            <input className="input" name="venue" placeholder="Venue name" value={form.venue} onChange={handleChange} required />
+          </label>
+
+          <label className="field full-span">
+            <span>Description</span>
+            <textarea className="textarea" name="description" placeholder="Describe what attendees should expect" rows="4" value={form.description} onChange={handleChange} />
+          </label>
 
           <div className="full-span section-header">
             <h3>Location & Schedule</h3>
           </div>
 
-          <input className="input full-span" name="address" placeholder="Address" value={form.address} onChange={handleChange} />
-          <input className="input" name="city" placeholder="City" value={form.city} onChange={handleChange} />
-          <input className="input" name="country" placeholder="Country" value={form.country} onChange={handleChange} />
-          <input className="input" name="latitude" type="number" step="any" placeholder="Latitude" value={form.latitude} onChange={handleChange} />
-          <input className="input" name="longitude" type="number" step="any" placeholder="Longitude" value={form.longitude} onChange={handleChange} />
-          <input className="input" name="startDateTime" type="datetime-local" value={form.startDateTime} onChange={handleChange} required />
-          <input className="input" name="endDateTime" type="datetime-local" value={form.endDateTime} onChange={handleChange} required />
+          <label className="field full-span">
+            <span>Address</span>
+            <input className="input" name="address" placeholder="Street address" value={form.address} onChange={handleChange} />
+          </label>
+
+          <label className="field">
+            <span>City</span>
+            <input className="input" name="city" placeholder="City" value={form.city} onChange={handleChange} />
+          </label>
+
+          <label className="field">
+            <span>Country</span>
+            <input className="input" name="country" placeholder="Country" value={form.country} onChange={handleChange} />
+          </label>
+
+          <label className="field">
+            <span>Start date/time *</span>
+            <input className="input" name="startDateTime" type="datetime-local" value={form.startDateTime} onChange={handleChange} required />
+          </label>
+
+          <label className="field">
+            <span>Duration in hours *</span>
+            <input className="input" name="durationHours" type="number" min="0.5" step="0.5" placeholder="e.g. 2.5" value={form.durationHours} onChange={handleChange} required={!form.isMultiDay} disabled={form.isMultiDay} />
+          </label>
+
+          <label className="toggle-field full-span">
+            <input name="isMultiDay" type="checkbox" checked={form.isMultiDay} onChange={handleChange} />
+            <span>Multi-day event</span>
+          </label>
+
+          {form.isMultiDay && (
+            <label className="field full-span">
+              <span>Duration in days *</span>
+              <input className="input" name="durationDays" type="number" min="1" placeholder="How many days?" value={form.durationDays} onChange={handleChange} required />
+            </label>
+          )}
 
           <div className="full-span section-header">
             <h3>Tickets</h3>
             <span>{ticketTotal} tickets configured</span>
           </div>
 
-          <input className="input full-span" name="capacity" type="number" min="1" placeholder="Total capacity" value={form.capacity} onChange={handleChange} required />
+          <label className="field full-span">
+            <span>Total capacity *</span>
+            <input className="input" name="capacity" type="number" min="1" placeholder="Maximum attendees" value={form.capacity} onChange={handleChange} required />
+          </label>
 
           <div className="full-span ticket-list">
             {ticketTypes.map((ticket, index) => (
-              <div className="ticket-row" key={index}>
-                <input className="input" placeholder="Ticket name" value={ticket.name} onChange={(e) => handleTicketChange(index, "name", e.target.value)} required />
-                <input className="input" type="number" min="0" step="0.01" placeholder="Price" value={ticket.price} onChange={(e) => handleTicketChange(index, "price", e.target.value)} required />
-                <input className="input" type="number" min="1" placeholder="Quantity" value={ticket.quantity} onChange={(e) => handleTicketChange(index, "quantity", e.target.value)} required />
+            <div className="ticket-row" key={index}>
+                <label className="field">
+                  <span>Ticket name *</span>
+                  <input className="input" placeholder="General" value={ticket.name} onChange={(e) => handleTicketChange(index, "name", e.target.value)} required />
+                </label>
+                <label className="field">
+                  <span>Price *</span>
+                  <input className="input" type="number" min="0" step="0.01" placeholder="20.00" value={ticket.price} onChange={(e) => handleTicketChange(index, "price", e.target.value)} required />
+                </label>
+                <label className="field">
+                  <span>Quantity *</span>
+                  <input className="input" type="number" min="1" placeholder="100" value={ticket.quantity} onChange={(e) => handleTicketChange(index, "quantity", e.target.value)} required />
+                </label>
                 {ticketTypes.length > 1 && (
                   <button className="button secondary" type="button" onClick={() => removeTicketType(index)}>
                     Remove

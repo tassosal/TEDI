@@ -157,6 +157,55 @@ a:hover {
   padding-top: 48px;
 }
 
+.field {
+  display: grid;
+  gap: 7px;
+}
+
+.field > span,
+.toggle-field span {
+  color: #d6dde8;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.field-help {
+  color: #aeb8c8;
+  font-size: 0.9rem;
+}
+
+.field-help summary {
+  width: fit-content;
+  cursor: pointer;
+  color: #8dd9ca;
+  font-weight: 800;
+}
+
+.field-help p {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(141, 217, 202, 0.08);
+  border: 1px solid rgba(141, 217, 202, 0.14);
+}
+
+.toggle-field {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  width: fit-content;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.toggle-field input {
+  width: 16px;
+  height: 16px;
+  accent-color: #8dd9ca;
+}
+
 .form-page {
   display: grid;
   gap: 18px;
