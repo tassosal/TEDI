@@ -8,6 +8,8 @@ import com.example.eventhub_api.model.EventStatus;
 import com.example.eventhub_api.model.Role;
 import com.example.eventhub_api.model.TicketType;
 import com.example.eventhub_api.model.User;
+import com.example.eventhub_api.model.Booking;
+import com.example.eventhub_api.model.BookingStatus;
 import com.example.eventhub_api.repository.BookingRepository;
 import com.example.eventhub_api.repository.EventRepository;
 import com.example.eventhub_api.repository.UserRepository;
@@ -16,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 @Service
@@ -26,6 +29,7 @@ public class EventService {
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
     private final BookingRepository bookingRepository;
+    private final MessageService messageService;
 
     public Event createEvent(CreateEventRequest request) {
         User organizer = userRepository.findById(request.getOrganizerId())
@@ -174,7 +178,9 @@ public class EventService {
         }
 
         event.setStatus(EventStatus.CANCELLED);
-        return eventRepository.save(event);
+        Event savedEvent = eventRepository.save(event);
+        notifyBookedAttendeesAboutCancellation(savedEvent);
+        return savedEvent;
     }
 
     public void deleteEvent(Long id) {
@@ -242,5 +248,27 @@ public class EventService {
         }
 
         return eventRepository.findAll();
+    }
+
+    private void notifyBookedAttendeesAboutCancellation(Event event) {
+        LinkedHashMap<Long, User> attendeesById = new LinkedHashMap<>();
+
+        for (Booking booking : bookingRepository.findByEventId(event.getId())) {
+            User attendee = booking.getAttendee();
+            if (booking.getBookingStatus() == BookingStatus.CONFIRMED
+                    && !attendee.getId().equals(event.getOrganizer().getId())) {
+                attendeesById.putIfAbsent(attendee.getId(), attendee);
+            }
+        }
+
+        for (User attendee : attendeesById.values()) {
+            messageService.sendSystemMessage(
+                    event.getOrganizer(),
+                    attendee,
+                    event,
+                    "Event cancelled: " + event.getTitle(),
+                    "The organizer has cancelled \"" + event.getTitle() + "\". Your booking remains stored for history, but no new reservations are available for this event."
+            );
+        }
     }
 }

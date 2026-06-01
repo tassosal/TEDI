@@ -60,3 +60,21 @@ You see the new pending user.
 Click: Approve or Reject
 The card disappears instantly.
 
+# run first time (requirements)
+
+sudo apt update
+sudo apt install openjdk-17-jdk
+
+terminal 1 - run backend
+cd eventhub-api
+./mvnw spring-boot:run
+
+## error chance
+IF there is an error in running spring-boot:run, make sure
+that you are running java 17 or java 21. You can do so by 
+running the following commands, and following the instructions.
+
+sudo update-alternatives --config java
+sudo update-alternatives --config javac
+
+terminal 2 - run front end

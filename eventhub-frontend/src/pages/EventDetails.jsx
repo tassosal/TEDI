@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import api from "../api/axios";
+import api, { getApiErrorMessage } from "../api/axios";
 import StatusMessage from "../components/StatusMessage";
 
 export default function EventDetails() {
   const { id } = useParams();
   const [event, setEvent] = useState(null);
   const [message, setMessage] = useState(null);
+  const [bookingForm, setBookingForm] = useState({
+    ticketTypeId: "",
+    numberOfTickets: "1"
+  });
+  const [myBookings, setMyBookings] = useState([]);
+  const [submittingBooking, setSubmittingBooking] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -21,13 +27,34 @@ export default function EventDetails() {
         console.error("EVENT DETAILS ERROR:", err);
         setMessage({
           type: "error",
-          text: err.response?.data?.error || "Failed to load event."
+          text: getApiErrorMessage(err, "Failed to load event.")
         });
       });
 
     return () => {
       isMounted = false;
     };
+  }, [id]);
+
+  const loadMyBookings = async () => {
+    const attendeeId = Number(localStorage.getItem("userId"));
+    const role = localStorage.getItem("role");
+
+    if (!attendeeId || role !== "ATTENDEE") {
+      setMyBookings([]);
+      return;
+    }
+
+    try {
+      const res = await api.get(`/bookings/my/${attendeeId}`);
+      setMyBookings(res.data);
+    } catch (err) {
+      console.error("LOAD DETAIL BOOKINGS ERROR:", err);
+    }
+  };
+
+  useEffect(() => {
+    loadMyBookings();
   }, [id]);
 
   const locationText = useMemo(() => {
@@ -92,6 +119,84 @@ export default function EventDetails() {
     return validPrices.length ? Math.min(...validPrices) : null;
   };
 
+  const handleBookingChange = (e) => {
+    setBookingForm({
+      ...bookingForm,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const reloadEvent = async () => {
+    const res = await api.get(`/events/${id}`);
+    setEvent(res.data);
+  };
+
+  const handleBook = async (e) => {
+    e.preventDefault();
+    setMessage(null);
+
+    const attendeeId = Number(localStorage.getItem("userId"));
+    const role = localStorage.getItem("role");
+    const ticketTypeId = Number(bookingForm.ticketTypeId);
+    const numberOfTickets = Number(bookingForm.numberOfTickets);
+    const selectedTicket = event.ticketTypes?.find((ticket) => ticket.id === ticketTypeId);
+
+    if (!attendeeId) {
+      setMessage({ type: "error", text: "Login before booking tickets." });
+      return;
+    }
+
+    if (role !== "ATTENDEE" && role !== "ADMIN") {
+      setMessage({ type: "error", text: "Only attendees can book tickets." });
+      return;
+    }
+
+    if (!ticketTypeId || !numberOfTickets || numberOfTickets < 1) {
+      setMessage({ type: "error", text: "Select a ticket type and ticket quantity." });
+      return;
+    }
+
+    if (selectedTicket && numberOfTickets > Number(selectedTicket.available || 0)) {
+      setMessage({ type: "error", text: "Not enough tickets are available for that ticket type." });
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Confirm booking ${numberOfTickets} ${numberOfTickets === 1 ? "ticket" : "tickets"} for ${event.title}?`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setSubmittingBooking(true);
+
+    try {
+      const res = await api.post("/bookings", {
+        attendeeId,
+        eventId: event.id,
+        ticketTypeId,
+        numberOfTickets
+      });
+
+      setBookingForm({
+        ticketTypeId: "",
+        numberOfTickets: "1"
+      });
+      setMessage({ type: "success", text: `Booking confirmed. Booking id: ${res.data.id}.` });
+      await reloadEvent();
+      await loadMyBookings();
+    } catch (err) {
+      console.error("DETAIL BOOKING ERROR:", err);
+      setMessage({
+        type: "error",
+        text: getApiErrorMessage(err, "Failed to create booking.")
+      });
+    } finally {
+      setSubmittingBooking(false);
+    }
+  };
+
   if (!event) {
     return (
       <main className="events-page">
@@ -105,6 +210,13 @@ export default function EventDetails() {
 
   const lowestPrice = getLowestPrice();
   const availableTickets = getAvailableTickets();
+  const token = localStorage.getItem("token");
+  const role = localStorage.getItem("role");
+  const canBook = event.status === "PUBLISHED" && (role === "ATTENDEE" || role === "ADMIN");
+  const hasBookingForEvent = myBookings.some((booking) =>
+    booking.event?.id === event.id && booking.bookingStatus !== "CANCELLED"
+  );
+  const messageOrganizerLink = `/messages?eventId=${event.id}&subject=${encodeURIComponent(`Question about ${event.title}`)}`;
 
   return (
     <main className="event-detail-page">
@@ -132,6 +244,71 @@ export default function EventDetails() {
           <strong>{lowestPrice === null ? "No price" : `€${lowestPrice}`}</strong>
           <small>{availableTickets} of {event.capacity} tickets available</small>
         </aside>
+      </section>
+
+      <section className="card detail-section event-action-band">
+        <div>
+          <p className="eyebrow">Reservations</p>
+          <h2>Book tickets</h2>
+          {hasBookingForEvent ? (
+            <p>You have an active booking for this event, so you can message the organizer.</p>
+          ) : (
+            <p>Select a ticket type and confirm your reservation. After booking, messaging opens for this event.</p>
+          )}
+        </div>
+
+        <div className="event-action-controls">
+          {event.status !== "PUBLISHED" && (
+            <p>Bookings are available only after this event is published.</p>
+          )}
+
+          {event.status === "PUBLISHED" && !token && (
+            <p><Link to="/login">Login</Link> to book tickets for this event.</p>
+          )}
+
+          {event.status === "PUBLISHED" && token && !canBook && (
+            <p>Only attendees can book tickets for this event.</p>
+          )}
+
+          {canBook && (
+            <form className="detail-booking-form" onSubmit={handleBook}>
+              <label className="field">
+                <span>Ticket type</span>
+                <select className="select" name="ticketTypeId" value={bookingForm.ticketTypeId} onChange={handleBookingChange} required>
+                  <option value="">Select ticket</option>
+                  {(event.ticketTypes || []).map((ticket) => (
+                    <option key={ticket.id} value={ticket.id} disabled={Number(ticket.available || 0) === 0}>
+                      {ticket.name} - €{ticket.price} ({ticket.available} available)
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="field">
+                <span>Tickets</span>
+                <input
+                  className="input"
+                  name="numberOfTickets"
+                  type="number"
+                  min="1"
+                  value={bookingForm.numberOfTickets}
+                  onChange={handleBookingChange}
+                  required
+                />
+              </label>
+
+              <button className="button" type="submit" disabled={submittingBooking || availableTickets === 0}>
+                {availableTickets === 0 ? "Sold out" : submittingBooking ? "Booking..." : "Book Tickets"}
+              </button>
+            </form>
+          )}
+
+          {hasBookingForEvent && (
+            <Link className="button secondary message-organizer-button" to={messageOrganizerLink}>
+              Message organizer
+            </Link>
+          )}
+        </div>
       </section>
 
       <section className="event-detail-grid">

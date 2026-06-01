@@ -7,6 +7,7 @@ export default function AdminDashboard() {
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [view, setView] = useState("pending");
   const [message, setMessage] = useState(null);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -68,6 +69,40 @@ export default function AdminDashboard() {
     }
   };
 
+  const downloadBlob = (blob, filename) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportEvents = async (format) => {
+    setMessage(null);
+    setExporting(true);
+
+    try {
+      const res = await api.get(`/admin/events/export/${format}`, {
+        responseType: "blob"
+      });
+
+      downloadBlob(
+        res.data,
+        format === "json" ? "eventhub-events.json" : "eventhub-events.xml"
+      );
+      setMessage({ type: "success", text: `Events exported as ${format.toUpperCase()}.` });
+    } catch (err) {
+      console.error("EXPORT EVENTS ERROR:", err);
+      setMessage({
+        type: "error",
+        text: "Failed to export events."
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <main className="admin-page">
       <section className="events-heading">
@@ -77,6 +112,21 @@ export default function AdminDashboard() {
       </section>
 
       <StatusMessage message={message} />
+
+      <section className="card admin-export-panel">
+        <div>
+          <p className="eyebrow">Event exports</p>
+          <h3>Download event data</h3>
+        </div>
+        <div className="actions">
+          <button className="button secondary" onClick={() => exportEvents("json")} disabled={exporting}>
+            Export JSON
+          </button>
+          <button className="button secondary" onClick={() => exportEvents("xml")} disabled={exporting}>
+            Export XML
+          </button>
+        </div>
+      </section>
 
       <div className="segmented-control">
         <button className={view === "pending" ? "active" : ""} onClick={() => setView("pending")}>

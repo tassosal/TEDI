@@ -3,6 +3,7 @@ package com.example.eventhub_api.service;
 import com.example.eventhub_api.dto.AuthResponse;
 import com.example.eventhub_api.dto.CreateUserRequest;
 import com.example.eventhub_api.dto.LoginRequest;
+import com.example.eventhub_api.dto.RecoverPasswordRequest;
 import com.example.eventhub_api.model.Role;
 import com.example.eventhub_api.model.User;
 import com.example.eventhub_api.model.UserStatus;
@@ -85,5 +86,16 @@ public class AuthService {
             .username(user.getUsername())
             .role(user.getRole().name())
             .build();
+    }
+
+    public void recoverPassword(RecoverPasswordRequest request) {
+        String identifier = request.getUsernameOrEmail().trim();
+
+        User user = userRepository.findByUsername(identifier)
+                .or(() -> userRepository.findByEmail(identifier))
+                .orElseThrow(() -> new IllegalArgumentException("No account was found with that username or email"));
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
     }
 }

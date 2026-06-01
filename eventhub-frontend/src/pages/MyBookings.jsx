@@ -75,6 +75,21 @@ export default function MyBookings() {
     }).format(new Date(value));
   };
 
+  const buildMessageLink = (booking) => {
+    const organizer = booking.event?.organizer;
+    const params = new URLSearchParams();
+
+    if (organizer?.id) {
+      params.set("to", organizer.id);
+    }
+    if (booking.event?.id) {
+      params.set("eventId", booking.event.id);
+    }
+    params.set("subject", `Question about ${booking.event?.title || "your event"}`);
+
+    return `/messages?${params.toString()}`;
+  };
+
   return (
     <main className="bookings-page">
       <section className="events-heading">
@@ -143,6 +158,12 @@ export default function MyBookings() {
                     <Link className="button secondary" to={`/events/${booking.event?.id}`}>
                       Event details
                     </Link>
+
+                    {booking.event?.organizer?.id && (
+                      <Link className="button secondary" to={buildMessageLink(booking)}>
+                        Message organizer
+                      </Link>
+                    )}
 
                     {booking.bookingStatus !== "CANCELLED" && (
                       <button className="button secondary" onClick={() => handleCancelBooking(booking.id)}>

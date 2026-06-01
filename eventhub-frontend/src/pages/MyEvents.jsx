@@ -95,7 +95,7 @@ export default function MyEvents() {
     try {
       const res = await api.put(`/events/${eventId}/cancel`);
       setEvents((prev) => prev.map((event) => event.id === eventId ? res.data : event));
-      setMessage({ type: "success", text: "Event cancelled." });
+      setMessage({ type: "success", text: "Event cancelled. Booked attendees were notified by message." });
     } catch (err) {
       console.error("CANCEL MY EVENT ERROR:", err);
       setMessage({

@@ -34,6 +34,18 @@ public class SecurityConfig {
         http
                 .cors(cors -> {})
                 .csrf(AbstractHttpConfigurer::disable)
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setStatus(401);
+                            response.setContentType("application/json");
+                            response.getWriter().write("{\"status\":401,\"error\":\"Please login before using this feature\"}");
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            response.setStatus(403);
+                            response.setContentType("application/json");
+                            response.getWriter().write("{\"status\":403,\"error\":\"Your account is not allowed to use this feature\"}");
+                        })
+                )
                 .headers(headers -> headers.frameOptions(frame -> frame.disable()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())
@@ -58,6 +70,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/bookings/**").hasAnyAuthority("ROLE_ATTENDEE", "ROLE_ORGANIZER", "ROLE_ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/bookings/**").hasAnyAuthority("ROLE_ATTENDEE", "ROLE_ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/bookings/**").hasAnyAuthority("ROLE_ATTENDEE", "ROLE_ADMIN")
+
+                        .requestMatchers("/api/messages/**").hasAnyAuthority("ROLE_ATTENDEE", "ROLE_ORGANIZER", "ROLE_ADMIN")
 
                         .anyRequest().authenticated()
                 );

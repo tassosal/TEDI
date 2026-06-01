@@ -14,4 +14,35 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+export function getApiErrorMessage(error, fallback = "The request failed.") {
+  if (!error.response) {
+    return "Cannot reach the backend. Make sure the Spring Boot API is running on http://localhost:8080.";
+  }
+
+  const status = error.response.status;
+  const serverMessage = error.response.data?.error;
+
+  if (serverMessage?.includes("No static resource")) {
+    return "This endpoint is not available on the backend currently running on port 8080. Restart the Spring Boot API so it loads the latest code.";
+  }
+
+  if (serverMessage && serverMessage !== "An unexpected error occurred") {
+    return serverMessage;
+  }
+
+  if (status === 401 || status === 403) {
+    return "Your login session cannot access this feature. Login again with an approved account.";
+  }
+
+  if (status === 404) {
+    return "This feature is not available on the running backend. Restart the Spring Boot API so it loads the latest code.";
+  }
+
+  if (status >= 500) {
+    return "The backend failed while handling this request. Restart the Spring Boot API and check its terminal output for the exact error.";
+  }
+
+  return fallback;
+}
+
 export default api;

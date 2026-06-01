@@ -67,6 +67,10 @@ export default function Login() {
       </form>
 
       <p className="form-note">
+        <Link to="/forgot-password">Forgot password?</Link>
+      </p>
+
+      <p className="form-note">
         Need an account? <Link to="/register">Register</Link>
       </p>
       </div>
