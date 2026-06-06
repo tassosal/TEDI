@@ -17,7 +17,8 @@ const emptyForm = {
   capacity: "",
   latitude: "",
   longitude: "",
-  description: ""
+  description: "",
+  mediaText: ""
 };
 
 const emptyTicket = {
@@ -78,7 +79,8 @@ const buildInitialForm = (event) => {
     capacity: event.capacity ? String(event.capacity) : "",
     latitude: event.latitude ?? "",
     longitude: event.longitude ?? "",
-    description: event.description || ""
+    description: event.description || "",
+    mediaText: (event.media || []).join("\n")
   };
 };
 
@@ -193,6 +195,10 @@ export default function EventForm({
       endDateTime: formatLocalDateTime(endDate),
       capacity: Number(form.capacity),
       description: form.description,
+      media: form.mediaText
+        .split(/\n|,/)
+        .map((value) => value.trim())
+        .filter(Boolean),
       ticketTypes: ticketTypes.map((ticket) => ({
         name: ticket.name,
         price: Number(ticket.price),
@@ -238,6 +244,11 @@ export default function EventForm({
         <label className="field full-span">
           <span>Description</span>
           <textarea className="textarea" name="description" placeholder="Describe what attendees should expect" rows="4" value={form.description} onChange={handleChange} />
+        </label>
+
+        <label className="field full-span">
+          <span>Photos</span>
+          <textarea className="textarea" name="mediaText" placeholder="Add one photo URL or filename per line" rows="3" value={form.mediaText} onChange={handleChange} />
         </label>
 
         <div className="full-span section-header">

@@ -79,18 +79,6 @@ public class BookingService {
     }
 
     public Booking cancelBooking(Long bookingId) {
-        Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new IllegalArgumentException("Booking not found"));
-
-        if (booking.getBookingStatus() == BookingStatus.CANCELLED) {
-            throw new IllegalArgumentException("Booking is already cancelled");
-        }
-
-        TicketType ticketType = booking.getTicketType();
-        ticketType.setAvailable(ticketType.getAvailable() + booking.getNumberOfTickets());
-        ticketTypeRepository.save(ticketType);
-
-        booking.setBookingStatus(BookingStatus.CANCELLED);
-        return bookingRepository.save(booking);
+        throw new IllegalArgumentException("Bookings are final and cannot be cancelled after confirmation");
     }
 }

@@ -14,6 +14,8 @@ const initialForm = {
   address: "",
   city: "",
   country: "Greece",
+  latitude: "",
+  longitude: "",
   afm: "",
   role: "ATTENDEE"
 };
@@ -52,6 +54,8 @@ export default function Register() {
         address: form.address,
         city: form.city,
         country: form.country,
+        latitude: form.latitude === "" ? null : Number(form.latitude),
+        longitude: form.longitude === "" ? null : Number(form.longitude),
         afm: form.afm,
         role: form.role
       };
@@ -105,6 +109,8 @@ export default function Register() {
           <input className="input full-span" name="address" placeholder="Address" value={form.address} onChange={handleChange} />
           <input className="input" name="city" placeholder="City" value={form.city} onChange={handleChange} />
           <input className="input" name="country" placeholder="Country" value={form.country} onChange={handleChange} />
+          <input className="input" name="latitude" type="number" step="0.000001" placeholder="Latitude" value={form.latitude} onChange={handleChange} />
+          <input className="input" name="longitude" type="number" step="0.000001" placeholder="Longitude" value={form.longitude} onChange={handleChange} />
 
           <select className="select" name="role" value={form.role} onChange={handleChange}>
             <option value="ATTENDEE">Attendee</option>

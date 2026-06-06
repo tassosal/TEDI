@@ -43,6 +43,8 @@ public class CreateEventRequest {
     @NotNull
     private Long organizerId;
 
+    private List<String> media;
+
     @Valid
     @NotEmpty
     private List<CreateTicketTypeRequest> ticketTypes;

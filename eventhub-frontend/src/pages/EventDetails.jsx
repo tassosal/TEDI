@@ -57,6 +57,21 @@ export default function EventDetails() {
     loadMyBookings();
   }, [id]);
 
+  useEffect(() => {
+    const userId = Number(localStorage.getItem("userId"));
+
+    if (!userId || !id) {
+      return;
+    }
+
+    api.post("/recommendations/visits", {
+      userId,
+      eventId: Number(id)
+    }).catch((err) => {
+      console.error("RECORD EVENT VISIT ERROR:", err);
+    });
+  }, [id]);
+
   const locationText = useMemo(() => {
     if (!event) return "";
     return [event.venue, event.address, event.city, event.country].filter(Boolean).join(", ");
@@ -213,6 +228,7 @@ export default function EventDetails() {
   const token = localStorage.getItem("token");
   const role = localStorage.getItem("role");
   const canBook = event.status === "PUBLISHED" && (role === "ATTENDEE" || role === "ADMIN");
+  const media = event.media || [];
   const hasBookingForEvent = myBookings.some((booking) =>
     booking.event?.id === event.id && booking.bookingStatus !== "CANCELLED"
   );
@@ -348,6 +364,30 @@ export default function EventDetails() {
               ))}
             </div>
           </section>
+
+          {media.length > 0 && (
+            <section className="card detail-section">
+              <div className="section-heading-row">
+                <div>
+                  <p className="eyebrow">Media</p>
+                  <h2>Photos</h2>
+                </div>
+                <span>{media.length} items</span>
+              </div>
+
+              <div className="event-media-grid">
+                {media.map((photo) => (
+                  <a key={photo} href={photo} target="_blank" rel="noreferrer">
+                    {/^https?:\/\//i.test(photo) || photo.startsWith("/") ? (
+                      <img src={photo} alt={`${event.title} media`} loading="lazy" />
+                    ) : (
+                      <span>{photo}</span>
+                    )}
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
         <aside className="event-detail-side">

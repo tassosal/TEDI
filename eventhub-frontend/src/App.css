@@ -1436,6 +1436,90 @@ a:hover {
   line-height: 1.65;
 }
 
+.event-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.event-media-grid a {
+  display: grid;
+  min-height: 118px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #cbd5e1;
+  text-decoration: none;
+}
+
+.event-media-grid img {
+  width: 100%;
+  height: 118px;
+  object-fit: cover;
+}
+
+.event-media-grid span {
+  padding: 12px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.recommendation-panel {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid rgba(141, 217, 202, 0.22);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+}
+
+.recommendation-panel h3 {
+  margin: 4px 0 0;
+  color: #f8fafc;
+  font-size: 1.25rem;
+}
+
+.recommendation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.recommendation-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.recommendation-card div {
+  display: grid;
+  gap: 6px;
+}
+
+.recommendation-card strong {
+  color: #f8fafc;
+  overflow-wrap: anywhere;
+}
+
+.recommendation-card small,
+.recommendation-card p,
+.recommendation-footer span {
+  margin: 0;
+  color: #9ca3af;
+}
+
+.recommendation-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
 @media (max-width: 640px) {
   .app-shell {
     padding: 16px;

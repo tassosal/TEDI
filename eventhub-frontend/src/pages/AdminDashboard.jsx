@@ -175,6 +175,8 @@ export default function AdminDashboard() {
                 <div><span>Address</span><strong>{selectedUser.address || "Not provided"}</strong></div>
                 <div><span>City</span><strong>{selectedUser.city || "Not provided"}</strong></div>
                 <div><span>Country</span><strong>{selectedUser.country || "Not provided"}</strong></div>
+                <div><span>Latitude</span><strong>{selectedUser.latitude ?? "Not provided"}</strong></div>
+                <div><span>Longitude</span><strong>{selectedUser.longitude ?? "Not provided"}</strong></div>
                 <div><span>AFM</span><strong>{selectedUser.afm || "Not provided"}</strong></div>
               </div>
 

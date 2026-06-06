@@ -40,6 +40,8 @@ public class UpdateEventRequest {
 
     private String description;
 
+    private List<String> media;
+
     @Valid
     @NotEmpty
     private List<CreateTicketTypeRequest> ticketTypes;

@@ -60,6 +60,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/events/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/events/search").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/events/filter").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/events/filter/page").permitAll()
 
                         .requestMatchers(HttpMethod.POST, "/api/events").hasAnyAuthority("ROLE_ADMIN", "ROLE_ORGANIZER")
                         .requestMatchers(HttpMethod.PUT, "/api/events/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_ORGANIZER")
@@ -72,6 +73,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/bookings/**").hasAnyAuthority("ROLE_ATTENDEE", "ROLE_ADMIN")
 
                         .requestMatchers("/api/messages/**").hasAnyAuthority("ROLE_ATTENDEE", "ROLE_ORGANIZER", "ROLE_ADMIN")
+                        .requestMatchers("/api/recommendations/**").hasAnyAuthority("ROLE_ATTENDEE", "ROLE_ORGANIZER", "ROLE_ADMIN")
 
                         .anyRequest().authenticated()
                 );
@@ -84,7 +86,13 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(List.of(
                 "http://localhost:5173",
-                "http://127.0.0.1:5173"
+                "http://127.0.0.1:5173",
+                "http://localhost:5174",
+                "http://127.0.0.1:5174",
+                "https://localhost:5173",
+                "https://127.0.0.1:5173",
+                "https://localhost:5174",
+                "https://127.0.0.1:5174"
         ));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));

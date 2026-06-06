@@ -13,6 +13,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -69,6 +70,9 @@ public class Event {
     @Column(length = 3000)
     private String description;
 
+    @Column(length = 2000)
+    private String mediaPhotos;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "organizer_id")
     private User organizer;
@@ -77,4 +81,16 @@ public class Event {
     @OneToMany(mappedBy = "event", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<TicketType> ticketTypes = new ArrayList<>();
+
+    @Transient
+    public List<String> getMedia() {
+        if (mediaPhotos == null || mediaPhotos.isBlank()) {
+            return List.of();
+        }
+
+        return mediaPhotos.lines()
+                .map(String::trim)
+                .filter(value -> !value.isBlank())
+                .toList();
+    }
 }

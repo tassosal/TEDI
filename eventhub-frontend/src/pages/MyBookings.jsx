@@ -43,29 +43,10 @@ export default function MyBookings() {
 
   const totals = useMemo(() => ({
     active: bookings.filter((booking) => booking.bookingStatus !== "CANCELLED").length,
-    cancelled: bookings.filter((booking) => booking.bookingStatus === "CANCELLED").length,
     spent: bookings
       .filter((booking) => booking.bookingStatus !== "CANCELLED")
       .reduce((sum, booking) => sum + Number(booking.totalCost || 0), 0)
   }), [bookings]);
-
-  const handleCancelBooking = async (bookingId) => {
-    try {
-      const res = await api.put(`/bookings/${bookingId}/cancel`);
-
-      setBookings((prev) =>
-        prev.map((booking) => booking.id === bookingId ? res.data : booking)
-      );
-
-      setMessage({ type: "success", text: "Booking cancelled." });
-    } catch (err) {
-      console.error("CANCEL BOOKING ERROR:", err);
-      setMessage({
-        type: "error",
-        text: err.response?.data?.error || "Failed to cancel booking."
-      });
-    }
-  };
 
   const formatDate = (value) => {
     if (!value) return "TBA";
@@ -95,7 +76,7 @@ export default function MyBookings() {
       <section className="events-heading">
         <p className="eyebrow">Attendee Workspace</p>
         <h2>My bookings.</h2>
-        <p>Review reservations, track ticket details, and cancel bookings when plans change.</p>
+        <p>Review confirmed reservations and track ticket details. Final bookings are kept for traceability.</p>
       </section>
 
       <StatusMessage message={message} />
@@ -110,8 +91,8 @@ export default function MyBookings() {
               <strong>{totals.active}</strong>
             </div>
             <div className="card summary-card">
-              <span>Cancelled</span>
-              <strong>{totals.cancelled}</strong>
+              <span>Final bookings</span>
+              <strong>{bookings.length}</strong>
             </div>
             <div className="card summary-card">
               <span>Reserved value</span>
@@ -125,9 +106,6 @@ export default function MyBookings() {
             </button>
             <button className={statusFilter === "CONFIRMED" ? "active" : ""} onClick={() => setStatusFilter("CONFIRMED")}>
               Confirmed
-            </button>
-            <button className={statusFilter === "CANCELLED" ? "active" : ""} onClick={() => setStatusFilter("CANCELLED")}>
-              Cancelled
             </button>
           </div>
 
@@ -163,12 +141,6 @@ export default function MyBookings() {
                       <Link className="button secondary" to={buildMessageLink(booking)}>
                         Message organizer
                       </Link>
-                    )}
-
-                    {booking.bookingStatus !== "CANCELLED" && (
-                      <button className="button secondary" onClick={() => handleCancelBooking(booking.id)}>
-                        Cancel booking
-                      </button>
                     )}
                   </div>
                 </article>

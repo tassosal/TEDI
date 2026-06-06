@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../api/axios";
 import { Link } from "react-router-dom";
 import StatusMessage from "../components/StatusMessage";
@@ -8,33 +8,92 @@ const pageSize = 6;
 
 export default function Events() {
   const [events, setEvents] = useState([]);
+  const [recommendations, setRecommendations] = useState([]);
   const [bookingForm, setBookingForm] = useState({});
   const [message, setMessage] = useState(null);
   const [page, setPage] = useState(1);
+  const [pageInfo, setPageInfo] = useState({
+    totalElements: 0,
+    totalPages: 1
+  });
   const token = localStorage.getItem("token");
+  const userId = localStorage.getItem("userId");
 
   const [filters, setFilters] = useState({
-    title: "",
-    city: "",
+    query: "",
+    location: "",
     category: "",
     status: "",
     startFrom: "",
     startTo: "",
+    minPrice: "",
+    maxPrice: "",
     sort: "soonest"
   });
 
-  const loadEvents = () => {
-    api.get("/events")
-      .then((res) => setEvents(res.data))
-      .catch((err) => {
+  const loadEvents = useCallback(async () => {
+    const params = {};
+
+    if (filters.query.trim()) params.query = filters.query.trim();
+    if (filters.location.trim()) params.location = filters.location.trim();
+    if (filters.category) params.category = filters.category;
+    if (filters.status) params.status = filters.status;
+    if (filters.startFrom) params.startFrom = `${filters.startFrom}T00:00:00`;
+    if (filters.startTo) params.startTo = `${filters.startTo}T23:59:59`;
+    if (filters.minPrice !== "") params.minPrice = filters.minPrice;
+    if (filters.maxPrice !== "") params.maxPrice = filters.maxPrice;
+    params.page = page - 1;
+    params.size = pageSize;
+
+    try {
+      const res = await api.get("/events/filter/page", { params });
+      setEvents(res.data.content || []);
+      setPageInfo({
+        totalElements: Number(res.data.totalElements || 0),
+        totalPages: Math.max(1, Number(res.data.totalPages || 1))
+      });
+    } catch (err) {
+      if (err.response?.status !== 401 && err.response?.status !== 404) {
         console.error("EVENTS ERROR:", err);
         setMessage({ type: "error", text: "Failed to load events." });
-      });
-  };
+        return;
+      }
+
+      try {
+        const fallbackParams = { ...params };
+        delete fallbackParams.page;
+        delete fallbackParams.size;
+        const fallbackRes = await api.get("/events/filter", { params: fallbackParams });
+        const fallbackEvents = fallbackRes.data || [];
+        setEvents(fallbackEvents);
+        setPageInfo({
+          totalElements: fallbackEvents.length,
+          totalPages: 1
+        });
+      } catch (fallbackErr) {
+        console.error("EVENTS FALLBACK ERROR:", fallbackErr);
+        setMessage({ type: "error", text: "Failed to load events." });
+      }
+    }
+  }, [filters, page]);
 
   useEffect(() => {
-    loadEvents();
-  }, []);
+    const timeoutId = window.setTimeout(loadEvents, 250);
+    return () => window.clearTimeout(timeoutId);
+  }, [loadEvents]);
+
+  useEffect(() => {
+    if (!token || !userId) {
+      return;
+    }
+
+    api.get(`/recommendations/${userId}`, { params: { limit: 4 } })
+      .then((res) => setRecommendations(res.data))
+      .catch((err) => {
+        console.error("RECOMMENDATIONS ERROR:", err);
+        setRecommendations([]);
+      });
+  }, [token, userId]);
 
   const handleBookingChange = (eventId, field, value) => {
     setBookingForm((prev) => ({
@@ -61,6 +120,14 @@ export default function Events() {
 
     if (!ticketTypeId || !numberOfTickets) {
       setMessage({ type: "error", text: "Select a ticket type and number of tickets." });
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Confirm booking ${numberOfTickets} ${numberOfTickets === 1 ? "ticket" : "tickets"} for ${eventItem.title}?`
+    );
+
+    if (!confirmed) {
       return;
     }
 
@@ -96,12 +163,14 @@ export default function Events() {
 
   const handleClearFilters = () => {
     setFilters({
-      title: "",
-      city: "",
+      query: "",
+      location: "",
       category: "",
       status: "",
       startFrom: "",
       startTo: "",
+      minPrice: "",
+      maxPrice: "",
       sort: "soonest"
     });
     setPage(1);
@@ -117,24 +186,7 @@ export default function Events() {
     (eventItem.ticketTypes || []).reduce((sum, ticket) => sum + Number(ticket.available || 0), 0);
 
   const filteredEvents = useMemo(() => {
-    const startFrom = filters.startFrom ? new Date(`${filters.startFrom}T00:00:00`) : null;
-    const startTo = filters.startTo ? new Date(`${filters.startTo}T23:59:59`) : null;
-
-    return events
-      .filter((event) => {
-        const titleMatch = !filters.title.trim()
-          || event.title?.toLowerCase().includes(filters.title.trim().toLowerCase());
-        const cityMatch = !filters.city.trim()
-          || event.city?.toLowerCase().includes(filters.city.trim().toLowerCase());
-        const categoryMatch = !filters.category
-          || event.category?.toLowerCase() === filters.category.toLowerCase();
-        const statusMatch = !filters.status || event.status === filters.status;
-        const eventDate = event.startDateTime ? new Date(event.startDateTime) : null;
-        const fromMatch = !startFrom || (eventDate && eventDate >= startFrom);
-        const toMatch = !startTo || (eventDate && eventDate <= startTo);
-
-        return titleMatch && cityMatch && categoryMatch && statusMatch && fromMatch && toMatch;
-      })
+    return [...events]
       .sort((a, b) => {
         if (filters.sort === "price-low") {
           return (getLowestPrice(a) ?? Number.MAX_SAFE_INTEGER) - (getLowestPrice(b) ?? Number.MAX_SAFE_INTEGER);
@@ -146,8 +198,9 @@ export default function Events() {
       });
   }, [events, filters]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredEvents.length / pageSize));
-  const visibleEvents = filteredEvents.slice((page - 1) * pageSize, page * pageSize);
+  const totalPages = pageInfo.totalPages;
+  const visibleEvents = filteredEvents;
+  const visibleRecommendations = token && userId ? recommendations : [];
 
   const formatDate = (value) => {
     if (!value) return "Date TBA";
@@ -223,10 +276,41 @@ export default function Events() {
 
       <StatusMessage message={message} />
 
+      {visibleRecommendations.length > 0 && (
+        <section className="recommendation-panel">
+          <div className="section-heading-row">
+            <div>
+              <p className="eyebrow">For you</p>
+              <h3>Recommended Events</h3>
+            </div>
+            <span>Biased Matrix Factorization</span>
+          </div>
+
+          <div className="recommendation-grid">
+            {visibleRecommendations.map(({ event, score, reason }) => (
+              <article key={event.id} className="recommendation-card">
+                <div>
+                  <span className={`badge ${event.status?.toLowerCase() || "published"}`}>{event.status}</span>
+                  <strong>{event.title}</strong>
+                  <small>{event.category || "General"} · {event.city || "Location TBA"}</small>
+                </div>
+                <p>{reason}</p>
+                <div className="recommendation-footer">
+                  <span>Score {Number(score).toFixed(2)}</span>
+                  <Link className="button secondary" to={`/events/${event.id}`}>
+                    Details
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="card filters-panel">
         <div className="filter-grid enhanced">
-          <input className="input" name="title" placeholder="Search by title" value={filters.title} onChange={handleFilterChange} />
-          <input className="input" name="city" placeholder="Filter by city" value={filters.city} onChange={handleFilterChange} />
+          <input className="input" name="query" placeholder="Search title or description" value={filters.query} onChange={handleFilterChange} />
+          <input className="input" name="location" placeholder="Location, city, venue, country" value={filters.location} onChange={handleFilterChange} />
 
           <select className="select" name="category" value={filters.category} onChange={handleFilterChange}>
             <option value="">All categories</option>
@@ -244,6 +328,8 @@ export default function Events() {
 
           <input className="input" name="startFrom" type="date" value={filters.startFrom} onChange={handleFilterChange} />
           <input className="input" name="startTo" type="date" value={filters.startTo} onChange={handleFilterChange} />
+          <input className="input" name="minPrice" type="number" min="0" step="0.01" placeholder="Min ticket price" value={filters.minPrice} onChange={handleFilterChange} />
+          <input className="input" name="maxPrice" type="number" min="0" step="0.01" placeholder="Max ticket price" value={filters.maxPrice} onChange={handleFilterChange} />
 
           <select className="select" name="sort" value={filters.sort} onChange={handleFilterChange}>
             <option value="soonest">Soonest first</option>
@@ -257,7 +343,7 @@ export default function Events() {
         </div>
 
         <div className="results-toolbar">
-          <span>{filteredEvents.length} events found</span>
+          <span>{pageInfo.totalElements} events found</span>
           <div>
             <button className="button secondary" onClick={exportJson} disabled={filteredEvents.length === 0}>
               Export JSON

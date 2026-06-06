@@ -34,6 +34,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || (path.equals("/api/events") && "GET".equalsIgnoreCase(request.getMethod()))
                 || (path.equals("/api/events/") && "GET".equalsIgnoreCase(request.getMethod()))
                 || (path.equals("/api/events/published") && "GET".equalsIgnoreCase(request.getMethod()))
+                || (path.equals("/api/events/search") && "GET".equalsIgnoreCase(request.getMethod()))
+                || (path.equals("/api/events/filter") && "GET".equalsIgnoreCase(request.getMethod()))
+                || (path.equals("/api/events/filter/page") && "GET".equalsIgnoreCase(request.getMethod()))
                 || (path.startsWith("/api/events/") && "GET".equalsIgnoreCase(request.getMethod()));
     }
 

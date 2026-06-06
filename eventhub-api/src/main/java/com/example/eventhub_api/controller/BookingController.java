@@ -2,6 +2,7 @@ package com.example.eventhub_api.controller;
 
 import com.example.eventhub_api.dto.CreateBookingRequest;
 import com.example.eventhub_api.model.Booking;
+import com.example.eventhub_api.service.AuthenticatedUserService;
 import com.example.eventhub_api.service.BookingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,16 +19,19 @@ import java.util.List;
 public class BookingController {
 
     private final BookingService bookingService;
+    private final AuthenticatedUserService authenticatedUserService;
 
     @PostMapping
     @Operation(summary = "Create booking")
     public Booking createBooking(@Valid @RequestBody CreateBookingRequest request) {
+        authenticatedUserService.requireSelfOrAdmin(request.getAttendeeId());
         return bookingService.createBooking(request);
     }
 
     @GetMapping("/my/{attendeeId}")
     @Operation(summary = "Get bookings by attendee")
     public List<Booking> getMyBookings(@PathVariable Long attendeeId) {
+        authenticatedUserService.requireSelfOrAdmin(attendeeId);
         return bookingService.getBookingsByAttendee(attendeeId);
     }
 

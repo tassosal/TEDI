@@ -44,6 +44,8 @@ public class AuthService {
                 .address(request.getAddress())
                 .city(request.getCity())
                 .country(request.getCountry())
+                .latitude(request.getLatitude())
+                .longitude(request.getLongitude())
                 .afm(request.getAfm())
                 .role(role)
                 .status(UserStatus.PENDING)

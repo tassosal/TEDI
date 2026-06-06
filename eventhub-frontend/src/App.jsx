@@ -27,10 +27,10 @@ function Navbar() {
   const isAdmin = role === "ADMIN";
   const isOrganizer = role === "ORGANIZER";
   const isAttendee = role === "ATTENDEE";
+  const visibleUnreadCount = token ? unreadCount : 0;
 
   useEffect(() => {
     if (!token || !userId) {
-      setUnreadCount(0);
       return;
     }
 
@@ -85,7 +85,7 @@ function Navbar() {
         {token && (
           <Link className="nav-message-link" to="/messages">
             Messages
-            {unreadCount > 0 && <span className="nav-count">{unreadCount}</span>}
+            {visibleUnreadCount > 0 && <span className="nav-count">{visibleUnreadCount}</span>}
           </Link>
         )}
 

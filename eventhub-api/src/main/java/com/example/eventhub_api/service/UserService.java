@@ -61,6 +61,8 @@ public class UserService {
                 .address(user.getAddress())
                 .city(user.getCity())
                 .country(user.getCountry())
+                .latitude(user.getLatitude())
+                .longitude(user.getLongitude())
                 .afm(user.getAfm())
                 .role(user.getRole().name())
                 .status(user.getStatus().name())

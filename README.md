@@ -12,6 +12,59 @@ cd eventhub-frontend
 
 Then ctrl + click this: http://localhost:5173/
 
+# To run with local SSL/TLS:
+
+This project includes a self-signed localhost certificate for the assignment demo.
+The browser may show a warning because the certificate is not issued by a public CA.
+
+- HTTPS BACKEND:
+cd eventhub-api
+./mvnw spring-boot:run -Dspring-boot.run.profiles=https
+
+Backend URL: https://localhost:8443
+
+- HTTPS FRONTEND:
+cd eventhub-frontend
+npm run dev:https
+
+Frontend URL: https://localhost:5173/
+
+# Recommendation / bonus coverage:
+
+The recommendation requirement is implemented in the backend with a from-scratch
+Biased Matrix Factorization service:
+
+- bookings are treated as strong positive interactions
+- event detail visits are recorded as lighter positive interactions
+- users with visit history but no bookings still receive personalized suggestions
+- users with no history receive a popular-events fallback
+- the frontend records visits from the event details page and displays recommendations
+  on the events page
+
+Main implementation files:
+
+- `eventhub-api/src/main/java/com/example/eventhub_api/service/RecommendationService.java`
+- `eventhub-api/src/main/java/com/example/eventhub_api/controller/RecommendationController.java`
+- `eventhub-frontend/src/pages/Events.jsx`
+- `eventhub-frontend/src/pages/EventDetails.jsx`
+
+Covered by tests:
+
+- visit-only recommendation history
+- popular fallback for users without history
+- booking and ticket capacity edge cases
+
+Run all current checks:
+
+Backend:
+cd eventhub-api
+./mvnw test
+
+Frontend:
+cd eventhub-frontend
+npm run lint
+npm run build
+
 
 # To login (Login as admin needed to create an event):
 

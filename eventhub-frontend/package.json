@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:https": "VITE_HTTPS=true VITE_API_BASE_URL=https://localhost:8443/api vite",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"

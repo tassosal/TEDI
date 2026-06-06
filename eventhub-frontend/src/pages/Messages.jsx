@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import api, { getApiErrorMessage } from "../api/axios";
 import StatusMessage from "../components/StatusMessage";
@@ -34,7 +34,7 @@ export default function Messages() {
   const userId = Number(localStorage.getItem("userId"));
   const role = localStorage.getItem("role");
 
-  const loadMessages = async () => {
+  const loadMessages = useCallback(async () => {
     if (!userId) return;
 
     try {
@@ -53,9 +53,9 @@ export default function Messages() {
         text: getApiErrorMessage(err, "Failed to load messages.")
       });
     }
-  };
+  }, [userId]);
 
-  const loadBookedEvents = async () => {
+  const loadBookedEvents = useCallback(async () => {
     if (!userId || role !== "ATTENDEE") return;
 
     try {
@@ -82,12 +82,12 @@ export default function Messages() {
         text: getApiErrorMessage(err, "Failed to load your booked events.")
       });
     }
-  };
+  }, [role, searchParams, userId]);
 
   useEffect(() => {
     loadMessages();
     loadBookedEvents();
-  }, [userId, role]);
+  }, [loadBookedEvents, loadMessages]);
 
   const activeMessages = view === "inbox" ? inbox : sent;
   const selectedMessage = useMemo(

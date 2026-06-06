@@ -72,7 +72,7 @@ public class EventExportService {
                 .organizerUsername(event.getOrganizer().getUsername())
                 .status(event.getStatus().name())
                 .description(event.getDescription())
-                .media(List.of())
+                .media(splitMedia(event.getMediaPhotos()))
                 .build();
     }
 
@@ -149,7 +149,14 @@ public class EventExportService {
                 .append("\"/>\n");
         appendElement(xml, "Status", event.getStatus(), 4);
         appendElement(xml, "Description", event.getDescription(), 4);
-        xml.append("    <Media/>\n");
+        List<String> media = splitMedia(event.getMediaPhotos());
+        if (media.isEmpty()) {
+            xml.append("    <Media/>\n");
+        } else {
+            xml.append("    <Media>\n");
+            media.forEach(photo -> appendElement(xml, "Photo", photo, 6));
+            xml.append("    </Media>\n");
+        }
         xml.append("  </Event>\n");
     }
 
@@ -160,6 +167,17 @@ public class EventExportService {
 
         return List.of(category.split(","))
                 .stream()
+                .map(String::trim)
+                .filter(value -> !value.isBlank())
+                .toList();
+    }
+
+    private List<String> splitMedia(String mediaPhotos) {
+        if (mediaPhotos == null || mediaPhotos.isBlank()) {
+            return List.of();
+        }
+
+        return mediaPhotos.lines()
                 .map(String::trim)
                 .filter(value -> !value.isBlank())
                 .toList();

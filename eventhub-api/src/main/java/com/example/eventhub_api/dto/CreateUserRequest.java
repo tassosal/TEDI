@@ -28,6 +28,8 @@ public class CreateUserRequest {
     private String address;
     private String city;
     private String country;
+    private Double latitude;
+    private Double longitude;
     private String afm;
 
     private Role role;

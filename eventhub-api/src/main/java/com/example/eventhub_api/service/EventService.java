@@ -15,8 +15,11 @@ import com.example.eventhub_api.repository.EventRepository;
 import com.example.eventhub_api.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,11 +35,19 @@ public class EventService {
     private final MessageService messageService;
 
     public Event createEvent(CreateEventRequest request) {
+        return createEvent(request, null);
+    }
+
+    public Event createEvent(CreateEventRequest request, User actor) {
         User organizer = userRepository.findById(request.getOrganizerId())
                 .orElseThrow(() -> new IllegalArgumentException("Organizer not found"));
 
         if (organizer.getRole() != Role.ORGANIZER && organizer.getRole() != Role.ADMIN) {
             throw new IllegalArgumentException("User is not allowed to create events");
+        }
+
+        if (actor != null && actor.getRole() != Role.ADMIN && !actor.getId().equals(organizer.getId())) {
+            throw new IllegalArgumentException("You can create events only for your own organizer account");
         }
 
         int totalTickets = request.getTicketTypes()
@@ -62,6 +73,7 @@ public class EventService {
                 .endDateTime(request.getEndDateTime())
                 .capacity(request.getCapacity())
                 .description(request.getDescription())
+                .mediaPhotos(serializeMedia(request.getMedia()))
                 .status(EventStatus.DRAFT)
                 .organizer(organizer)
                 .build();
@@ -81,8 +93,14 @@ public class EventService {
     }
 
     public Event updateEvent(Long id, UpdateEventRequest request) {
+        return updateEvent(id, request, null);
+    }
+
+    public Event updateEvent(Long id, UpdateEventRequest request, User actor) {
         Event event = eventRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Event not found"));
+
+        ensureCanManageEvent(event, actor);
 
         if (event.getStatus() == EventStatus.CANCELLED || event.getStatus() == EventStatus.COMPLETED) {
             throw new IllegalArgumentException("Cannot update a cancelled or completed event");
@@ -132,6 +150,7 @@ public class EventService {
         event.setEndDateTime(request.getEndDateTime());
         event.setCapacity(request.getCapacity());
         event.setDescription(request.getDescription());
+        event.setMediaPhotos(serializeMedia(request.getMedia()));
 
         if (hasBookings) {
             return eventRepository.save(event);
@@ -154,8 +173,14 @@ public class EventService {
     }
 
     public Event publishEvent(Long id) {
+        return publishEvent(id, null);
+    }
+
+    public Event publishEvent(Long id, User actor) {
         Event event = eventRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Event not found"));
+
+        ensureCanManageEvent(event, actor);
 
         if (event.getStatus() == EventStatus.CANCELLED) {
             throw new IllegalArgumentException("Cannot publish a cancelled event");
@@ -166,8 +191,14 @@ public class EventService {
     }
 
     public Event cancelEvent(Long id) {
+        return cancelEvent(id, null);
+    }
+
+    public Event cancelEvent(Long id, User actor) {
         Event event = eventRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Event not found"));
+
+        ensureCanManageEvent(event, actor);
 
         if (event.getStatus() == EventStatus.CANCELLED) {
             throw new IllegalArgumentException("Event is already cancelled");
@@ -184,8 +215,14 @@ public class EventService {
     }
 
     public void deleteEvent(Long id) {
+        deleteEvent(id, null);
+    }
+
+    public void deleteEvent(Long id, User actor) {
         Event event = eventRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Event not found"));
+
+        ensureCanManageEvent(event, actor);
 
         boolean hasBookings = bookingRepository.existsByEventId(id);
 
@@ -204,13 +241,54 @@ public class EventService {
         return eventRepository.findByTitleContainingIgnoreCase(title);
     }
 
+    public List<Event> searchEvents(String query, String category, String location, String status,
+                                    LocalDateTime startFrom, LocalDateTime startTo,
+                                    BigDecimal minPrice, BigDecimal maxPrice) {
+        EventStatus eventStatus = parseStatus(status);
+
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            throw new IllegalArgumentException("Minimum ticket price cannot be greater than maximum ticket price");
+        }
+
+        return eventRepository.searchEvents(
+                blankToNull(query),
+                blankToNull(category),
+                blankToNull(location),
+                eventStatus,
+                startFrom,
+                startTo,
+                minPrice,
+                maxPrice
+        );
+    }
+
+    public Page<Event> searchEventsPage(String query, String category, String location, String status,
+                                        LocalDateTime startFrom, LocalDateTime startTo,
+                                        BigDecimal minPrice, BigDecimal maxPrice,
+                                        Pageable pageable) {
+        EventStatus eventStatus = parseStatus(status);
+
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            throw new IllegalArgumentException("Minimum ticket price cannot be greater than maximum ticket price");
+        }
+
+        return eventRepository.searchEventsPage(
+                blankToNull(query),
+                blankToNull(category),
+                blankToNull(location),
+                eventStatus,
+                startFrom,
+                startTo,
+                minPrice,
+                maxPrice,
+                pageable
+        );
+    }
+
     public List<Event> filterEvents(String city, String category, String status,
                                     LocalDateTime startFrom, LocalDateTime startTo) {
 
-        EventStatus eventStatus = null;
-        if (status != null && !status.isBlank()) {
-            eventStatus = EventStatus.valueOf(status.toUpperCase());
-        }
+        EventStatus eventStatus = parseStatus(status);
 
         if (startFrom != null && startTo != null) {
             if (eventStatus != null) {
@@ -248,6 +326,45 @@ public class EventService {
         }
 
         return eventRepository.findAll();
+    }
+
+    private EventStatus parseStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return null;
+        }
+
+        return EventStatus.valueOf(status.toUpperCase());
+    }
+
+    private String blankToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+
+        return value.trim();
+    }
+
+    private String serializeMedia(List<String> media) {
+        if (media == null) {
+            return "";
+        }
+
+        return media.stream()
+                .map(String::trim)
+                .filter(value -> !value.isBlank())
+                .distinct()
+                .reduce((left, right) -> left + "\n" + right)
+                .orElse("");
+    }
+
+    private void ensureCanManageEvent(Event event, User actor) {
+        if (actor == null || actor.getRole() == Role.ADMIN) {
+            return;
+        }
+
+        if (!event.getOrganizer().getId().equals(actor.getId())) {
+            throw new IllegalArgumentException("You can manage only events you organize");
+        }
     }
 
     private void notifyBookedAttendeesAboutCancellation(Event event) {

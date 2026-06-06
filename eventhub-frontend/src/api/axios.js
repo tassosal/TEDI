@@ -1,7 +1,11 @@
 import axios from "axios";
 
+const defaultApiBaseUrl = window.location.protocol === "https:"
+  ? "https://localhost:8443/api"
+  : "http://localhost:8080/api";
+
 const api = axios.create({
-  baseURL: "http://localhost:8080/api"
+  baseURL: import.meta.env.VITE_API_BASE_URL || defaultApiBaseUrl
 });
 
 api.interceptors.request.use((config) => {
