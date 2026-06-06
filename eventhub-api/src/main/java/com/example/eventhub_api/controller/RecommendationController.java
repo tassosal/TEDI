@@ -1,5 +1,6 @@
 package com.example.eventhub_api.controller;
 
+import com.example.eventhub_api.dto.RecommendationMetricsResponse;
 import com.example.eventhub_api.dto.RecommendationResponse;
 import com.example.eventhub_api.dto.RecordEventVisitRequest;
 import com.example.eventhub_api.service.AuthenticatedUserService;
@@ -36,5 +37,12 @@ public class RecommendationController {
                                                   @RequestParam(defaultValue = "5") int limit) {
         authenticatedUserService.requireSelfOrAdmin(userId);
         return recommendationService.recommend(userId, limit);
+    }
+
+    @GetMapping("/metrics/evaluate")
+    @Operation(summary = "Evaluate recommendation quality with a holdout split")
+    public RecommendationMetricsResponse evaluate(@RequestParam(defaultValue = "5") int limit) {
+        authenticatedUserService.requireAdmin();
+        return recommendationService.evaluate(limit);
     }
 }

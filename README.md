@@ -1,38 +1,83 @@
+# EventHub
 
+Event management and ticket reservation web application for TEDI 2026.
 
-# To access the site:
+## Run Locally
 
-- BACKEND:
+Backend:
+
+```bash
 cd eventhub-api
-~TEDI/eventhub-api: ./mvnw clean spring-boot:run
+./mvnw spring-boot:run
+```
 
-- FRONTEND:
+Frontend:
+
+```bash
 cd eventhub-frontend
-~TEDI/eventhub-frontend: npm run dev
+npm run dev
+```
 
-Then ctrl + click this: http://localhost:5173/
+Open:
 
-# To run with local SSL/TLS:
+```text
+http://localhost:5173/
+```
+
+## Run With Local SSL/TLS
 
 This project includes a self-signed localhost certificate for the assignment demo.
 The browser may show a warning because the certificate is not issued by a public CA.
 
-- HTTPS BACKEND:
+Backend:
+
+```bash
 cd eventhub-api
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=https
+```
 
-Backend URL: https://localhost:8443
+Frontend:
 
-- HTTPS FRONTEND:
+```bash
 cd eventhub-frontend
 npm run dev:https
+```
 
-Frontend URL: https://localhost:5173/
+Open:
 
-# Recommendation / bonus coverage:
+```text
+https://localhost:5173/
+```
+
+## Demo Accounts
+
+The application seeds demo data automatically on first startup.
+
+| Role | Username | Password |
+| --- | --- | --- |
+| Admin | `admin` | `admin123` |
+| Organizer | `demo-organizer` | `123456` |
+| Organizer | `city-events` | `123456` |
+| Attendee | `demo-attendee` | `123456` |
+| Attendee | `maria21` | `123456` |
+| Pending organizer | `pending-organizer` | `123456` |
+
+The seeded dataset includes published, draft and cancelled events, ticket types,
+bookings, visits, messages, media URLs and geolocation data.
+
+## Demo Flow
+
+1. Login as `admin` and open `/admin`.
+2. Review the pending user, export events as JSON/XML, and run `Evaluate BMF`.
+3. Login as `demo-organizer`, open `My Events`, create/edit/publish/cancel events.
+4. Login as `demo-attendee`, search/filter events, inspect details/map, and book tickets.
+5. Open `Messages` to see organizer-attendee communication.
+6. Open `Events` after visiting/booked events to see personalized recommendations.
+
+## Recommendation / Bonus Coverage
 
 The recommendation requirement is implemented in the backend with a from-scratch
-Biased Matrix Factorization service:
+Biased Matrix Factorization service.
 
 - bookings are treated as strong positive interactions
 - event detail visits are recorded as lighter positive interactions
@@ -40,6 +85,7 @@ Biased Matrix Factorization service:
 - users with no history receive a popular-events fallback
 - the frontend records visits from the event details page and displays recommendations
   on the events page
+- admin users can evaluate the model with holdout metrics
 
 Main implementation files:
 
@@ -47,87 +93,61 @@ Main implementation files:
 - `eventhub-api/src/main/java/com/example/eventhub_api/controller/RecommendationController.java`
 - `eventhub-frontend/src/pages/Events.jsx`
 - `eventhub-frontend/src/pages/EventDetails.jsx`
+- `eventhub-frontend/src/pages/AdminDashboard.jsx`
 
-Covered by tests:
+Admin evaluation:
 
-- visit-only recommendation history
-- popular fallback for users without history
-- booking and ticket capacity edge cases
+- Login as admin
+- Open `/admin`
+- Use `Evaluate BMF` in the recommendations panel
+- Backend endpoint: `GET /api/admin/recommendations/evaluate?limit=5`
+- Reported metrics include Precision@K, Recall@K, MAP@K, RMSE, total interactions,
+  train/holdout split, evaluated users, factors and iterations
 
-Run all current checks:
+## Checks
 
 Backend:
+
+```bash
 cd eventhub-api
 ./mvnw test
+```
 
 Frontend:
+
+```bash
 cd eventhub-frontend
 npm run lint
 npm run build
+```
 
+## First Time Requirements
 
-# To login (Login as admin needed to create an event):
+Install Java 17 or 21 and Node.js/npm.
 
-Username: admin
-Password: admin123
+On Ubuntu:
 
-# As an atendee login (Cannot create or handle events):
-
-Username: user3
-Password: 123456
-
-# New user admin approval:
-
-(/eventhub-frontend/src/pages/AdminDashboard.jsx && /eventhub-frontend/src/App.jsx)
-
-Terminal 1 — Backend
-cd ~/TEDI/eventhub-api
-./mvnw spring-boot:run
-
-Terminal 2 — Frontend
-cd ~/TEDI/eventhub-frontend
-npm run dev
-
-Terminal 3 — Test user registration
-
-Paste:
-
-curl -i -X POST http://localhost:8080/api/auth/register \
--H "Content-Type: application/json" \
--d '{
-  "username": "user3",
-  "password": "123456",
-  "firstName": "Test",
-  "lastName": "User",
-  "email": "user3@test.com",
-  "role": "ATTENDEE"
-}'
-
-After that:
-
-Open frontend:
-
-http://localhost:5173/admin
-You see the new pending user.
-
-Click: Approve or Reject
-The card disappears instantly.
-
-# run first time (requirements)
-
+```bash
 sudo apt update
 sudo apt install openjdk-17-jdk
+```
 
-terminal 1 - run backend
-cd eventhub-api
-./mvnw spring-boot:run
+If Spring Boot fails because of Java version, select Java 17 or 21:
 
-## error chance
-IF there is an error in running spring-boot:run, make sure
-that you are running java 17 or java 21. You can do so by 
-running the following commands, and following the instructions.
-
+```bash
 sudo update-alternatives --config java
 sudo update-alternatives --config javac
+```
 
-terminal 2 - run front end
+## Delivery Notes
+
+Do not include generated/runtime folders in the final zip:
+
+- `eventhub-api/target/`
+- `eventhub-api/data/`
+- `eventhub-frontend/node_modules/`
+- `eventhub-frontend/dist/`
+
+The PDF report still needs to describe design decisions, assumptions, setup,
+REST API, roles/security/JWT, SSL/TLS, database design, tests and the BMF
+recommendation implementation.

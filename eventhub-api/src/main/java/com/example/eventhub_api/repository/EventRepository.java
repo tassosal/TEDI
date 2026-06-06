@@ -83,6 +83,7 @@ public interface EventRepository extends JpaRepository<Event, Long> {
                              @Param("minPrice") BigDecimal minPrice,
                              @Param("maxPrice") BigDecimal maxPrice);
 
+    @EntityGraph(attributePaths = {"organizer", "ticketTypes"})
     @Query(value = """
             select distinct e
             from Event e

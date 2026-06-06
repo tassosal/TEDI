@@ -1116,6 +1116,47 @@ a:hover {
   width: auto;
 }
 
+.admin-recommendation-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.admin-recommendation-panel h3 {
+  margin: 0;
+  color: #f8fafc;
+}
+
+.admin-recommendation-panel .button {
+  width: auto;
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.metric-grid div {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.metric-grid span {
+  color: #94a3b8;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.metric-grid strong {
+  color: #f8fafc;
+  font-size: 1.1rem;
+}
+
 .segmented-control {
   display: inline-flex;
   width: fit-content;
@@ -1561,6 +1602,7 @@ a:hover {
 
   .home-summary,
   .booking-summary-grid,
+  .metric-grid,
   .event-facts,
   .event-detail-hero,
   .event-detail-grid,

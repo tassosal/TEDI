@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import api from "../api/axios";
+import api, { getApiErrorMessage } from "../api/axios";
 import StatusMessage from "../components/StatusMessage";
 
 export default function AdminDashboard() {
@@ -8,6 +8,8 @@ export default function AdminDashboard() {
   const [view, setView] = useState("pending");
   const [message, setMessage] = useState(null);
   const [exporting, setExporting] = useState(false);
+  const [recommendationMetrics, setRecommendationMetrics] = useState(null);
+  const [evaluatingRecommendations, setEvaluatingRecommendations] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -103,6 +105,29 @@ export default function AdminDashboard() {
     }
   };
 
+  const evaluateRecommendations = async () => {
+    setMessage(null);
+    setEvaluatingRecommendations(true);
+
+    try {
+      const res = await api.get("/admin/recommendations/evaluate", {
+        params: { limit: 5 }
+      });
+      setRecommendationMetrics(res.data);
+      setMessage({ type: "success", text: "Recommendation model evaluated." });
+    } catch (err) {
+      console.error("RECOMMENDATION METRICS ERROR:", err);
+      setMessage({
+        type: "error",
+        text: getApiErrorMessage(err, "Failed to evaluate recommendations.")
+      });
+    } finally {
+      setEvaluatingRecommendations(false);
+    }
+  };
+
+  const formatMetric = (value) => Number(value || 0).toFixed(3);
+
   return (
     <main className="admin-page">
       <section className="events-heading">
@@ -126,6 +151,33 @@ export default function AdminDashboard() {
             Export XML
           </button>
         </div>
+      </section>
+
+      <section className="card admin-recommendation-panel">
+        <div className="section-heading-row">
+          <div>
+            <p className="eyebrow">Recommendations</p>
+            <h3>Biased Matrix Factorization evaluation</h3>
+          </div>
+          <button className="button secondary" onClick={evaluateRecommendations} disabled={evaluatingRecommendations}>
+            {evaluatingRecommendations ? "Evaluating..." : "Evaluate BMF"}
+          </button>
+        </div>
+
+        {recommendationMetrics ? (
+          <div className="metric-grid">
+            <div><span>Precision@{recommendationMetrics.k}</span><strong>{formatMetric(recommendationMetrics.precisionAtK)}</strong></div>
+            <div><span>Recall@{recommendationMetrics.k}</span><strong>{formatMetric(recommendationMetrics.recallAtK)}</strong></div>
+            <div><span>MAP@{recommendationMetrics.k}</span><strong>{formatMetric(recommendationMetrics.meanAveragePrecisionAtK)}</strong></div>
+            <div><span>RMSE</span><strong>{formatMetric(recommendationMetrics.rmse)}</strong></div>
+            <div><span>Interactions</span><strong>{recommendationMetrics.totalInteractions}</strong></div>
+            <div><span>Train / holdout</span><strong>{recommendationMetrics.trainInteractions} / {recommendationMetrics.holdoutInteractions}</strong></div>
+            <div><span>Users evaluated</span><strong>{recommendationMetrics.usersEvaluated}</strong></div>
+            <div><span>Factors / iterations</span><strong>{recommendationMetrics.factors} / {recommendationMetrics.iterations}</strong></div>
+          </div>
+        ) : (
+          <div className="empty-state compact-empty">Run evaluation after creating visits or bookings.</div>
+        )}
       </section>
 
       <div className="segmented-control">

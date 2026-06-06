@@ -1,5 +1,6 @@
 package com.example.eventhub_api.service;
 
+import com.example.eventhub_api.dto.RecommendationMetricsResponse;
 import com.example.eventhub_api.dto.RecommendationResponse;
 import com.example.eventhub_api.dto.RecordEventVisitRequest;
 import com.example.eventhub_api.model.Booking;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -91,6 +93,112 @@ public class RecommendationService {
         }
 
         return recommendations;
+    }
+
+    public RecommendationMetricsResponse evaluate(int limit) {
+        List<Interaction> interactions = buildInteractions();
+        int k = Math.max(1, limit);
+
+        if (interactions.size() < 2) {
+            return emptyMetrics(interactions.size(), k);
+        }
+
+        Map<Long, List<Interaction>> byUser = interactions.stream()
+                .collect(Collectors.groupingBy(Interaction::userId, LinkedHashMap::new, Collectors.toList()));
+        List<Interaction> trainInteractions = new ArrayList<>();
+        List<Interaction> holdoutInteractions = new ArrayList<>();
+
+        for (List<Interaction> userInteractions : byUser.values()) {
+            if (userInteractions.size() < 2) {
+                trainInteractions.addAll(userInteractions);
+                continue;
+            }
+
+            holdoutInteractions.add(userInteractions.get(userInteractions.size() - 1));
+            trainInteractions.addAll(userInteractions.subList(0, userInteractions.size() - 1));
+        }
+
+        if (trainInteractions.isEmpty() || holdoutInteractions.isEmpty()) {
+            return emptyMetrics(interactions.size(), k);
+        }
+
+        Model model = train(trainInteractions);
+        List<Event> publishedEvents = eventRepository.findByStatus(EventStatus.PUBLISHED);
+        Map<Long, Set<Long>> trainEventsByUser = trainInteractions.stream()
+                .collect(Collectors.groupingBy(
+                        Interaction::userId,
+                        Collectors.mapping(Interaction::eventId, Collectors.toSet())
+                ));
+        Map<Long, List<Interaction>> holdoutByUser = holdoutInteractions.stream()
+                .collect(Collectors.groupingBy(Interaction::userId));
+
+        double squaredError = 0.0;
+        double precisionSum = 0.0;
+        double recallSum = 0.0;
+        double averagePrecisionSum = 0.0;
+        int evaluatedUsers = 0;
+
+        for (Map.Entry<Long, List<Interaction>> entry : holdoutByUser.entrySet()) {
+            Long userId = entry.getKey();
+            Set<Long> relevantEventIds = entry.getValue().stream()
+                    .map(Interaction::eventId)
+                    .collect(Collectors.toSet());
+
+            for (Interaction holdout : entry.getValue()) {
+                double prediction = model.predict(holdout.userId(), holdout.eventId());
+                double error = holdout.rating() - prediction;
+                squaredError += error * error;
+            }
+
+            Set<Long> trainEventIds = trainEventsByUser.getOrDefault(userId, Set.of());
+            List<Long> rankedEventIds = publishedEvents.stream()
+                    .filter(event -> !trainEventIds.contains(event.getId()))
+                    .map(event -> Map.entry(
+                            event.getId(),
+                            model.predict(userId, event.getId()) + categoryBoost(userId, event, trainInteractions)
+                    ))
+                    .sorted(Map.Entry.<Long, Double>comparingByValue().reversed())
+                    .limit(k)
+                    .map(Map.Entry::getKey)
+                    .toList();
+
+            if (rankedEventIds.isEmpty()) {
+                continue;
+            }
+
+            int hits = 0;
+            double averagePrecision = 0.0;
+            for (int index = 0; index < rankedEventIds.size(); index++) {
+                if (relevantEventIds.contains(rankedEventIds.get(index))) {
+                    hits++;
+                    averagePrecision += (double) hits / (index + 1);
+                }
+            }
+
+            precisionSum += (double) hits / k;
+            recallSum += relevantEventIds.isEmpty() ? 0.0 : (double) hits / relevantEventIds.size();
+            averagePrecisionSum += relevantEventIds.isEmpty() ? 0.0 : averagePrecision / relevantEventIds.size();
+            evaluatedUsers++;
+        }
+
+        double users = Math.max(1, evaluatedUsers);
+        double holdouts = Math.max(1, holdoutInteractions.size());
+
+        return RecommendationMetricsResponse.builder()
+                .totalInteractions(interactions.size())
+                .trainInteractions(trainInteractions.size())
+                .holdoutInteractions(holdoutInteractions.size())
+                .usersEvaluated(evaluatedUsers)
+                .k(k)
+                .precisionAtK(precisionSum / users)
+                .recallAtK(recallSum / users)
+                .meanAveragePrecisionAtK(averagePrecisionSum / users)
+                .rmse(Math.sqrt(squaredError / holdouts))
+                .factors(FACTORS)
+                .iterations(ITERATIONS)
+                .learningRate(LEARNING_RATE)
+                .regularization(REGULARIZATION)
+                .build();
     }
 
     private List<Interaction> buildInteractions() {
@@ -171,6 +279,24 @@ public class RecommendationService {
                 .sorted(Comparator.comparingDouble(RecommendationResponse::getScore).reversed())
                 .limit(Math.max(1, limit))
                 .toList();
+    }
+
+    private RecommendationMetricsResponse emptyMetrics(int totalInteractions, int k) {
+        return RecommendationMetricsResponse.builder()
+                .totalInteractions(totalInteractions)
+                .trainInteractions(0)
+                .holdoutInteractions(0)
+                .usersEvaluated(0)
+                .k(k)
+                .precisionAtK(0.0)
+                .recallAtK(0.0)
+                .meanAveragePrecisionAtK(0.0)
+                .rmse(0.0)
+                .factors(FACTORS)
+                .iterations(ITERATIONS)
+                .learningRate(LEARNING_RATE)
+                .regularization(REGULARIZATION)
+                .build();
     }
 
     private double categoryBoost(Long userId, Event candidate, List<Interaction> interactions) {

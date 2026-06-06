@@ -3,6 +3,7 @@ package com.example.eventhub_api.service;
 import com.example.eventhub_api.dto.CreateBookingRequest;
 import com.example.eventhub_api.dto.CreateEventRequest;
 import com.example.eventhub_api.dto.CreateTicketTypeRequest;
+import com.example.eventhub_api.dto.RecommendationMetricsResponse;
 import com.example.eventhub_api.dto.RecommendationResponse;
 import com.example.eventhub_api.dto.RecordEventVisitRequest;
 import com.example.eventhub_api.dto.UpdateEventRequest;
@@ -182,6 +183,30 @@ class EventHubBusinessRulesTests {
                 .contains(popular.getId(), quiet.getId());
         assertThat(recommendations.get(0).getEvent().getId()).isEqualTo(popular.getId());
         assertThat(recommendations.get(0).getReason()).contains("Popular published events");
+    }
+
+    @Test
+    void evaluatesRecommendationModelWithHoldoutMetrics() {
+        Event firstMusic = publishedEvent("First Music", organizer, "Music", 30, ticket("General", 30));
+        Event secondMusic = publishedEvent("Second Music", organizer, "Music", 30, ticket("General", 30));
+        Event firstTech = publishedEvent("First Tech", organizer, "Technology", 30, ticket("General", 30));
+        Event secondTech = publishedEvent("Second Tech", organizer, "Technology", 30, ticket("General", 30));
+
+        recommendationService.recordVisit(visit(attendee, firstMusic));
+        bookingService.createBooking(booking(attendee, secondMusic, secondMusic.getTicketTypes().get(0), 1));
+        recommendationService.recordVisit(visit(otherAttendee, firstTech));
+        bookingService.createBooking(booking(otherAttendee, secondTech, secondTech.getTicketTypes().get(0), 1));
+
+        RecommendationMetricsResponse metrics = recommendationService.evaluate(2);
+
+        assertThat(metrics.getTotalInteractions()).isEqualTo(4);
+        assertThat(metrics.getTrainInteractions()).isEqualTo(2);
+        assertThat(metrics.getHoldoutInteractions()).isEqualTo(2);
+        assertThat(metrics.getUsersEvaluated()).isEqualTo(2);
+        assertThat(metrics.getRmse()).isGreaterThanOrEqualTo(0.0);
+        assertThat(metrics.getPrecisionAtK()).isBetween(0.0, 1.0);
+        assertThat(metrics.getRecallAtK()).isBetween(0.0, 1.0);
+        assertThat(metrics.getMeanAveragePrecisionAtK()).isBetween(0.0, 1.0);
     }
 
     private User user(String username, Role role) {

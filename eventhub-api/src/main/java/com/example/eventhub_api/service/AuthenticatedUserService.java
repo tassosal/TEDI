@@ -32,4 +32,10 @@ public class AuthenticatedUserService {
             throw new IllegalArgumentException("You can access only your own data");
         }
     }
+
+    public void requireAdmin() {
+        if (currentUser().getRole() != Role.ADMIN) {
+            throw new IllegalArgumentException("Only administrators can use this feature");
+        }
+    }
 }

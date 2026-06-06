@@ -1,0 +1,10 @@
+eventhub-api/target/
+eventhub-api/data/
+eventhub-api/*.mv.db
+eventhub-api/*.trace.db
+eventhub-frontend/node_modules/
+eventhub-frontend/dist/
+*.log
+.env
+.DS_Store
+Thumbs.db

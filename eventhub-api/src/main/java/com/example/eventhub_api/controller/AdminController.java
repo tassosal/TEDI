@@ -2,7 +2,9 @@ package com.example.eventhub_api.controller;
 
 import com.example.eventhub_api.dto.UserResponse;
 import com.example.eventhub_api.dto.ExportEventResponse;
+import com.example.eventhub_api.dto.RecommendationMetricsResponse;
 import com.example.eventhub_api.service.EventExportService;
+import com.example.eventhub_api.service.RecommendationService;
 import com.example.eventhub_api.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,6 +26,7 @@ public class AdminController {
 
     private final UserService userService;
     private final EventExportService eventExportService;
+    private final RecommendationService recommendationService;
 
     @GetMapping("/users")
     @Operation(summary = "Get all users")
@@ -64,5 +67,11 @@ public class AdminController {
                 .contentType(MediaType.APPLICATION_XML)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=eventhub-events.xml")
                 .body(eventExportService.exportEventsXml());
+    }
+
+    @GetMapping("/recommendations/evaluate")
+    @Operation(summary = "Evaluate recommendation quality with a holdout split")
+    public RecommendationMetricsResponse evaluateRecommendations(@RequestParam(defaultValue = "5") int limit) {
+        return recommendationService.evaluate(limit);
     }
 }
