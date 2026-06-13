@@ -8,6 +8,7 @@
     "dev:https": "VITE_HTTPS=true VITE_API_BASE_URL=https://localhost:8443/api vite",
     "build": "vite build",
     "lint": "eslint .",
+    "test:frontend": "node scripts/frontend-smoke-tests.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

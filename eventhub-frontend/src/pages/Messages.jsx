@@ -85,8 +85,14 @@ export default function Messages() {
   }, [role, searchParams, userId]);
 
   useEffect(() => {
-    loadMessages();
-    loadBookedEvents();
+    const loadInitialData = async () => {
+      await Promise.all([
+        loadMessages(),
+        loadBookedEvents()
+      ]);
+    };
+
+    loadInitialData();
   }, [loadBookedEvents, loadMessages]);
 
   const activeMessages = view === "inbox" ? inbox : sent;

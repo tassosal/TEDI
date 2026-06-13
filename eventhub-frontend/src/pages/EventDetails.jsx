@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import api, { getApiErrorMessage } from "../api/axios";
 import StatusMessage from "../components/StatusMessage";
@@ -36,25 +36,51 @@ export default function EventDetails() {
     };
   }, [id]);
 
-  const loadMyBookings = async () => {
+  const loadMyBookings = useCallback(async (isMounted = () => true) => {
     const attendeeId = Number(localStorage.getItem("userId"));
     const role = localStorage.getItem("role");
 
     if (!attendeeId || role !== "ATTENDEE") {
-      setMyBookings([]);
       return;
     }
 
     try {
       const res = await api.get(`/bookings/my/${attendeeId}`);
-      setMyBookings(res.data);
+      if (isMounted()) {
+        setMyBookings(res.data);
+      }
     } catch (err) {
       console.error("LOAD DETAIL BOOKINGS ERROR:", err);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadMyBookings();
+    let isMounted = true;
+    const attendeeId = Number(localStorage.getItem("userId"));
+    const role = localStorage.getItem("role");
+
+    if (!attendeeId || role !== "ATTENDEE") {
+      return () => {
+        isMounted = false;
+      };
+    }
+
+    const loadInitialBookings = async () => {
+      try {
+        const res = await api.get(`/bookings/my/${attendeeId}`);
+        if (isMounted) {
+          setMyBookings(res.data);
+        }
+      } catch (err) {
+        console.error("LOAD DETAIL BOOKINGS ERROR:", err);
+      }
+    };
+
+    loadInitialBookings();
+
+    return () => {
+      isMounted = false;
+    };
   }, [id]);
 
   useEffect(() => {
