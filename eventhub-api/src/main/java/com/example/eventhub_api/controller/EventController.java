@@ -4,6 +4,7 @@ import com.example.eventhub_api.dto.CreateEventRequest;
 import com.example.eventhub_api.dto.UpdateEventRequest;
 import com.example.eventhub_api.model.Event;
 import com.example.eventhub_api.model.EventStatus;
+import com.example.eventhub_api.model.User;
 import com.example.eventhub_api.repository.EventRepository;
 import com.example.eventhub_api.service.AuthenticatedUserService;
 import com.example.eventhub_api.service.EventService;
@@ -40,7 +41,7 @@ public class EventController {
     @GetMapping
     @Operation(summary = "Get all events")
     public List<Event> getAllEvents() {
-        return eventRepository.findAll();
+        return eventService.getVisibleEvents(currentUserOrNull());
     }
 
     @GetMapping("/published")
@@ -52,14 +53,13 @@ public class EventController {
     @GetMapping("/{id}")
     @Operation(summary = "Get event by id")
     public Event getEventById(@PathVariable Long id) {
-        return eventRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Event not found"));
+        return eventService.getVisibleEvent(id, currentUserOrNull());
     }
 
     @GetMapping("/search")
     @Operation(summary = "Search events by title")
     public List<Event> searchByTitle(@RequestParam String title) {
-        return eventService.searchByTitle(title);
+        return eventService.searchByTitle(title, currentUserOrNull());
     }
 
     @GetMapping("/filter")
@@ -78,7 +78,17 @@ public class EventController {
             @RequestParam(required = false) BigDecimal maxPrice
     ) {
         String locationFilter = location != null ? location : city;
-        return eventService.searchEvents(query, category, locationFilter, status, startFrom, startTo, minPrice, maxPrice);
+        return eventService.searchEvents(
+                query,
+                category,
+                locationFilter,
+                status,
+                startFrom,
+                startTo,
+                minPrice,
+                maxPrice,
+                currentUserOrNull()
+        );
     }
 
     @GetMapping("/filter/page")
@@ -111,7 +121,8 @@ public class EventController {
                 startTo,
                 minPrice,
                 maxPrice,
-                PageRequest.of(safePage, safeSize, Sort.by("startDateTime").ascending())
+                PageRequest.of(safePage, safeSize, Sort.by("startDateTime").ascending()),
+                currentUserOrNull()
         );
     }
 
@@ -138,5 +149,9 @@ public class EventController {
     public String deleteEvent(@PathVariable Long id) {
         eventService.deleteEvent(id, authenticatedUserService.currentUser());
         return "Event deleted successfully";
+    }
+
+    private User currentUserOrNull() {
+        return authenticatedUserService.currentUserOptional().orElse(null);
     }
 }

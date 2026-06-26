@@ -31,13 +31,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         return path.startsWith("/api/auth/")
                 || path.startsWith("/h2-console")
-                || (path.equals("/api/events") && "GET".equalsIgnoreCase(request.getMethod()))
-                || (path.equals("/api/events/") && "GET".equalsIgnoreCase(request.getMethod()))
-                || (path.equals("/api/events/published") && "GET".equalsIgnoreCase(request.getMethod()))
-                || (path.equals("/api/events/search") && "GET".equalsIgnoreCase(request.getMethod()))
-                || (path.equals("/api/events/filter") && "GET".equalsIgnoreCase(request.getMethod()))
-                || (path.equals("/api/events/filter/page") && "GET".equalsIgnoreCase(request.getMethod()))
-                || (path.startsWith("/api/events/") && "GET".equalsIgnoreCase(request.getMethod()));
+                || path.startsWith("/v3/api-docs")
+                || path.startsWith("/swagger-ui")
+                || path.equals("/swagger-ui.html");
     }
 
     @Override

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import StatusMessage from "../components/StatusMessage";
+import { saveSession } from "../auth/session";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -19,12 +20,9 @@ export default function Login() {
 
     try {
       const res = await api.post("/auth/login", form);
-      localStorage.setItem("token", res.data.token);
-      localStorage.setItem("role", res.data.role);
-      localStorage.setItem("username", res.data.username);
-      localStorage.setItem("userId", res.data.id);
-      setMessage({ type: "success", text: "Login successful. Redirecting to events..." });
-      setTimeout(() => navigate("/events"), 600);
+      saveSession(res.data);
+      setMessage({ type: "success", text: "Login successful. Redirecting..." });
+      setTimeout(() => navigate(res.data.role === "ADMIN" ? "/admin" : "/events"), 600);
     } catch (err) {
       console.error("LOGIN ERROR:", err);
       setMessage({

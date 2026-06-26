@@ -2,6 +2,7 @@ package com.example.eventhub_api.service;
 
 import com.example.eventhub_api.dto.CreateBookingRequest;
 import com.example.eventhub_api.dto.CreateEventRequest;
+import com.example.eventhub_api.dto.CreateMessageRequest;
 import com.example.eventhub_api.dto.CreateTicketTypeRequest;
 import com.example.eventhub_api.dto.RecommendationMetricsResponse;
 import com.example.eventhub_api.dto.RecommendationResponse;
@@ -9,6 +10,7 @@ import com.example.eventhub_api.dto.RecordEventVisitRequest;
 import com.example.eventhub_api.dto.UpdateEventRequest;
 import com.example.eventhub_api.model.Event;
 import com.example.eventhub_api.model.EventStatus;
+import com.example.eventhub_api.model.Message;
 import com.example.eventhub_api.model.Role;
 import com.example.eventhub_api.model.TicketType;
 import com.example.eventhub_api.model.User;
@@ -47,6 +49,9 @@ class EventHubBusinessRulesTests {
     private RecommendationService recommendationService;
 
     @Autowired
+    private MessageService messageService;
+
+    @Autowired
     private UserRepository userRepository;
 
     @Autowired
@@ -68,6 +73,7 @@ class EventHubBusinessRulesTests {
     private User otherOrganizer;
     private User attendee;
     private User otherAttendee;
+    private User admin;
 
     @BeforeEach
     void setUp() {
@@ -82,6 +88,7 @@ class EventHubBusinessRulesTests {
         otherOrganizer = userRepository.save(user("other-organizer", Role.ORGANIZER));
         attendee = userRepository.save(user("attendee", Role.ATTENDEE));
         otherAttendee = userRepository.save(user("other-attendee", Role.ATTENDEE));
+        admin = userRepository.save(user("admin", Role.ADMIN));
     }
 
     @Test
@@ -153,6 +160,19 @@ class EventHubBusinessRulesTests {
     }
 
     @Test
+    void guestsCanSeeOnlyPublishedEvents() {
+        Event draft = eventService.createEvent(eventRequest("Private Draft", organizer, "Music", 20, ticket("General", 20)), organizer);
+        Event published = publishedEvent("Public Event", organizer, "Music", 20, ticket("General", 20));
+
+        assertThat(eventService.getVisibleEvents(null)).extracting(Event::getId)
+                .contains(published.getId())
+                .doesNotContain(draft.getId());
+        assertThatThrownBy(() -> eventService.getVisibleEvent(draft.getId(), null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Event not found");
+    }
+
+    @Test
     void recommendsFromVisitHistoryWhenUserHasNoBookings() {
         Event visitedMusic = publishedEvent("Visited Jazz", organizer, "Music", 20, ticket("General", 20));
         Event musicCandidate = publishedEvent("Recommended Concert", organizer, "Music", 20, ticket("General", 20));
@@ -207,6 +227,35 @@ class EventHubBusinessRulesTests {
         assertThat(metrics.getPrecisionAtK()).isBetween(0.0, 1.0);
         assertThat(metrics.getRecallAtK()).isBetween(0.0, 1.0);
         assertThat(metrics.getMeanAveragePrecisionAtK()).isBetween(0.0, 1.0);
+    }
+
+    @Test
+    void rejectsUnsolicitedAdminMessages() {
+        Event event = publishedEvent("Admin Event", admin, "Technology", 10, ticket("General", 10));
+        bookingService.createBooking(booking(attendee, event, event.getTicketTypes().get(0), 1));
+
+        assertThatThrownBy(() -> messageService.sendMessage(message(admin, attendee, event)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("after receiving a message");
+    }
+
+    @Test
+    void allowsAdminToReplyToIncomingEventMessage() {
+        Event event = publishedEvent("Admin Event", admin, "Technology", 10, ticket("General", 10));
+        bookingService.createBooking(booking(attendee, event, event.getTicketTypes().get(0), 1));
+        messageRepository.save(Message.builder()
+                .sender(attendee)
+                .recipient(admin)
+                .event(event)
+                .subject("Question")
+                .body("Can I enter earlier?")
+                .sentAt(LocalDateTime.now().minusMinutes(5))
+                .senderDeleted(false)
+                .recipientDeleted(false)
+                .build());
+
+        assertThat(messageService.sendMessage(message(admin, attendee, event)).getRecipientId())
+                .isEqualTo(attendee.getId());
     }
 
     private User user(String username, Role role) {
@@ -265,6 +314,16 @@ class EventHubBusinessRulesTests {
         RecordEventVisitRequest request = new RecordEventVisitRequest();
         request.setUserId(user.getId());
         request.setEventId(event.getId());
+        return request;
+    }
+
+    private CreateMessageRequest message(User sender, User recipient, Event event) {
+        CreateMessageRequest request = new CreateMessageRequest();
+        request.setSenderId(sender.getId());
+        request.setRecipientId(recipient.getId());
+        request.setEventId(event.getId());
+        request.setSubject("Re: Question");
+        request.setBody("Thanks for contacting us.");
         return request;
     }
 

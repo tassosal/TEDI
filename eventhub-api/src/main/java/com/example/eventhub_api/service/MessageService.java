@@ -58,6 +58,7 @@ public class MessageService {
 
     private void validateMessagePermission(User sender, User recipient, Event event) {
         if (sender.getRole() == Role.ADMIN) {
+            validateAdminReply(sender, recipient, event);
             return;
         }
 
@@ -98,6 +99,38 @@ public class MessageService {
         }
 
         throw new IllegalArgumentException("Your account cannot send messages for this event");
+    }
+
+    private void validateAdminReply(User sender, User recipient, Event event) {
+        if (event == null) {
+            throw new IllegalArgumentException("Open an inbox message and click Reply before sending");
+        }
+
+        if (!event.getOrganizer().getId().equals(sender.getId())) {
+            throw new IllegalArgumentException("Administrators can reply only about events they manage");
+        }
+
+        if (recipient.getRole() != Role.ATTENDEE) {
+            throw new IllegalArgumentException("Administrators can reply only to attendees");
+        }
+
+        if (!bookingRepository.existsByAttendeeIdAndEventIdAndBookingStatusNot(
+                recipient.getId(),
+                event.getId(),
+                BookingStatus.CANCELLED
+        )) {
+            throw new IllegalArgumentException("Administrators can reply only to attendees with an active booking for this event");
+        }
+
+        boolean hasIncomingMessage = messageRepository.existsBySenderIdAndRecipientIdAndEventIdAndRecipientDeletedFalse(
+                recipient.getId(),
+                sender.getId(),
+                event.getId()
+        );
+
+        if (!hasIncomingMessage) {
+            throw new IllegalArgumentException("Administrators can reply only after receiving a message for this event");
+        }
     }
 
     public void sendSystemMessage(User sender, User recipient, Event event, String subject, String body) {

@@ -14,23 +14,37 @@ import Home from "./pages/Home";
 import MyEvents from "./pages/MyEvents";
 import EditEvent from "./pages/EditEvent";
 import Messages from "./pages/Messages";
+import { clearSession, getSession } from "./auth/session";
 
 function Navbar() {
   const navigate = useNavigate();
-
-  const token = localStorage.getItem("token");
-  const role = localStorage.getItem("role");
-  const username = localStorage.getItem("username");
-  const userId = localStorage.getItem("userId");
+  const [session, setSession] = useState(() => getSession());
   const [unreadCount, setUnreadCount] = useState(0);
 
+  const token = session?.token;
+  const role = session?.role;
+  const username = session?.username;
+  const userId = session?.userId;
   const isAdmin = role === "ADMIN";
   const isOrganizer = role === "ORGANIZER";
   const isAttendee = role === "ATTENDEE";
   const visibleUnreadCount = token ? unreadCount : 0;
 
   useEffect(() => {
+    const syncSession = () => setSession(getSession());
+
+    window.addEventListener("auth:changed", syncSession);
+    window.addEventListener("storage", syncSession);
+
+    return () => {
+      window.removeEventListener("auth:changed", syncSession);
+      window.removeEventListener("storage", syncSession);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!token || !userId) {
+      setUnreadCount(0);
       return;
     }
 
@@ -60,11 +74,7 @@ function Navbar() {
   }, [token, userId]);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("role");
-    localStorage.removeItem("username");
-    localStorage.removeItem("userId");
-
+    clearSession();
     navigate("/login");
   };
 

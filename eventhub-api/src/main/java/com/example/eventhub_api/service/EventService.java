@@ -241,10 +241,52 @@ public class EventService {
         return eventRepository.findByTitleContainingIgnoreCase(title);
     }
 
+    public List<Event> searchByTitle(String title, User actor) {
+        return eventRepository.findByTitleContainingIgnoreCase(title)
+                .stream()
+                .filter(event -> canViewEvent(event, actor))
+                .toList();
+    }
+
+    public List<Event> getVisibleEvents(User actor) {
+        if (actor != null && actor.getRole() == Role.ADMIN) {
+            return eventRepository.findAll();
+        }
+
+        if (actor != null && actor.getRole() == Role.ORGANIZER) {
+            return eventRepository.findAll()
+                    .stream()
+                    .filter(event -> event.getStatus() == EventStatus.PUBLISHED
+                            || event.getOrganizer().getId().equals(actor.getId()))
+                    .toList();
+        }
+
+        return eventRepository.findByStatus(EventStatus.PUBLISHED);
+    }
+
+    public Event getVisibleEvent(Long id, User actor) {
+        Event event = eventRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Event not found"));
+
+        if (!canViewEvent(event, actor)) {
+            throw new IllegalArgumentException("Event not found");
+        }
+
+        return event;
+    }
+
     public List<Event> searchEvents(String query, String category, String location, String status,
                                     LocalDateTime startFrom, LocalDateTime startTo,
                                     BigDecimal minPrice, BigDecimal maxPrice) {
+        return searchEvents(query, category, location, status, startFrom, startTo, minPrice, maxPrice, null);
+    }
+
+    public List<Event> searchEvents(String query, String category, String location, String status,
+                                    LocalDateTime startFrom, LocalDateTime startTo,
+                                    BigDecimal minPrice, BigDecimal maxPrice,
+                                    User actor) {
         EventStatus eventStatus = parseStatus(status);
+        eventStatus = restrictStatusForViewer(eventStatus, actor);
 
         if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
             throw new IllegalArgumentException("Minimum ticket price cannot be greater than maximum ticket price");
@@ -266,7 +308,16 @@ public class EventService {
                                         LocalDateTime startFrom, LocalDateTime startTo,
                                         BigDecimal minPrice, BigDecimal maxPrice,
                                         Pageable pageable) {
+        return searchEventsPage(query, category, location, status, startFrom, startTo, minPrice, maxPrice, pageable, null);
+    }
+
+    public Page<Event> searchEventsPage(String query, String category, String location, String status,
+                                        LocalDateTime startFrom, LocalDateTime startTo,
+                                        BigDecimal minPrice, BigDecimal maxPrice,
+                                        Pageable pageable,
+                                        User actor) {
         EventStatus eventStatus = parseStatus(status);
+        eventStatus = restrictStatusForViewer(eventStatus, actor);
 
         if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
             throw new IllegalArgumentException("Minimum ticket price cannot be greater than maximum ticket price");
@@ -334,6 +385,31 @@ public class EventService {
         }
 
         return EventStatus.valueOf(status.toUpperCase());
+    }
+
+    private EventStatus restrictStatusForViewer(EventStatus requestedStatus, User actor) {
+        if (actor != null && (actor.getRole() == Role.ADMIN || actor.getRole() == Role.ORGANIZER)) {
+            return requestedStatus;
+        }
+
+        return EventStatus.PUBLISHED;
+    }
+
+    private boolean canViewEvent(Event event, User actor) {
+        if (event.getStatus() == EventStatus.PUBLISHED) {
+            return true;
+        }
+
+        if (actor == null) {
+            return false;
+        }
+
+        if (actor.getRole() == Role.ADMIN) {
+            return true;
+        }
+
+        return actor.getRole() == Role.ORGANIZER
+                && event.getOrganizer().getId().equals(actor.getId());
     }
 
     private String blankToNull(String value) {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import api, { getApiErrorMessage } from "../api/axios";
 import StatusMessage from "../components/StatusMessage";
+import { getSession } from "../auth/session";
 
 const initialCompose = {
   eventId: "",
@@ -31,8 +32,9 @@ export default function Messages() {
     body: ""
   }));
 
-  const userId = Number(localStorage.getItem("userId"));
-  const role = localStorage.getItem("role");
+  const session = getSession();
+  const userId = Number(session?.userId);
+  const role = session?.role;
 
   const loadMessages = useCallback(async () => {
     if (!userId) return;

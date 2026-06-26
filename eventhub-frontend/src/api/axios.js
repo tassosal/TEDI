@@ -1,4 +1,5 @@
 import axios from "axios";
+import { clearSession, getSession } from "../auth/session";
 
 const defaultApiBaseUrl = window.location.protocol === "https:"
   ? "https://localhost:8443/api"
@@ -9,7 +10,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
+  const token = getSession()?.token;
 
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -17,6 +18,17 @@ api.interceptors.request.use((config) => {
 
   return config;
 });
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      clearSession();
+    }
+
+    return Promise.reject(error);
+  }
+);
 
 export function getApiErrorMessage(error, fallback = "The request failed.") {
   if (!error.response) {

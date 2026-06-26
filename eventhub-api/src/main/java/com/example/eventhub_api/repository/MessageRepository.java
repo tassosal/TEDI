@@ -15,4 +15,10 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     List<Message> findBySenderIdAndSenderDeletedFalseOrderBySentAtDesc(Long senderId);
 
     long countByRecipientIdAndReadAtIsNullAndRecipientDeletedFalse(Long recipientId);
+
+    boolean existsBySenderIdAndRecipientIdAndEventIdAndRecipientDeletedFalse(
+            Long senderId,
+            Long recipientId,
+            Long eventId
+    );
 }

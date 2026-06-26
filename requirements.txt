@@ -1,0 +1,53 @@
+Requirements / dependencies
+===========================
+
+Runtime:
+- Java JDK 17
+- Node.js + npm
+- Modern browser, πχ Chrome / Firefox
+
+Backend:
+- Spring Boot 3.5.12
+- spring-boot-starter-web
+- spring-boot-starter-data-jpa
+- spring-boot-starter-security
+- spring-boot-starter-validation
+- H2 Database
+- PostgreSQL JDBC driver, υπάρχει σαν runtime dependency
+- Lombok 1.18.38
+- JJWT 0.12.6
+- springdoc-openapi-starter-webmvc-ui 2.8.16
+- spring-boot-starter-test
+- spring-security-test
+
+Frontend:
+- React ^19.2.4
+- React DOM ^19.2.4
+- React Router DOM ^7.13.2
+- Axios ^1.14.0
+
+Frontend dev:
+- Vite ^8.0.1
+- @vitejs/plugin-react ^6.0.1
+- ESLint ^9.39.4
+- eslint-plugin-react-hooks ^7.0.1
+- eslint-plugin-react-refresh ^0.5.2
+- @types/react ^19.2.14
+- @types/react-dom ^19.2.3
+
+Run:
+Backend:
+cd eventhub-api
+./mvnw spring-boot:run
+
+Frontend:
+cd eventhub-frontend
+npm install
+npm run dev
+
+HTTPS local:
+cd eventhub-api
+./mvnw spring-boot:run -Dspring-boot.run.profiles=https
+
+cd eventhub-frontend
+npm run dev:https
