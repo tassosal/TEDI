@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <title>Σχεδιαστικές Επιλογές - EventHub</title>
+  <style>
+    @page { size: A4; margin: 2cm; }
+    body {
+      font-family: "DejaVu Sans", Arial, sans-serif;
+      color: #111;
+      line-height: 1.45;
+      font-size: 11.5pt;
+    }
+    h1, h2, h3 { line-height: 1.2; }
+    h1 { font-size: 24pt; margin-bottom: 0.6cm; }
+    h2 { font-size: 17pt; margin-top: 0.8cm; border-bottom: 1px solid #bbb; padding-bottom: 0.15cm; }
+    h3 { font-size: 13pt; margin-top: 0.5cm; }
+    p { margin: 0.18cm 0; }
+    ul, ol { margin-top: 0.15cm; }
+    code, pre {
+      font-family: "DejaVu Sans Mono", monospace;
+      font-size: 10pt;
+    }
+    pre {
+      background: #f4f4f4;
+      border: 1px solid #ddd;
+      padding: 0.3cm;
+      white-space: pre-wrap;
+    }
+    .cover {
+      text-align: center;
+      margin-top: 4cm;
+      page-break-after: always;
+    }
+    .cover h1 { font-size: 26pt; }
+    .cover .subtitle { font-size: 16pt; margin-top: 1cm; }
+    .cover .names { margin-top: 2cm; font-size: 13pt; }
+    .page-break { page-break-before: always; }
+    .toc { page-break-after: always; }
+    .small { font-size: 10pt; color: #444; }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <h1>EventHub - ΤΕΔΥ 2026</h1>
+    <div class="subtitle">Εφαρμογή Διαχείρισης Εκδηλώσεων και Ηλεκτρονικών Κρατήσεων</div>
+    <div class="names">
+      <p>Αλεβιζάκης Αναστάσιος - 1115202200003</p>
+      <p>Φωτεινάκης Ιωάννης - 1115202200207</p>
+    </div>
+    <p style="margin-top: 2cm;">Σχεδιαστικές επιλογές, παραδοχές και οδηγίες εκτέλεσης</p>
+  </section>
+
+  <p style="page-break-before: always; break-before: page;">&nbsp;</p>
+
+  <section class="toc">
+    <h1>Πίνακας περιεχομένων</h1>
+    <ol>
+      <li>Εισαγωγή</li>
+      <li>Γενική αρχιτεκτονική</li>
+      <li>Backend και REST API</li>
+      <li>Βάση δεδομένων</li>
+      <li>Authentication, JWT και ασφάλεια</li>
+      <li>Frontend</li>
+      <li>Βασικές λειτουργίες της εφαρμογής</li>
+      <li>BMF Bonus - Recommendation System</li>
+      <li>Εγκατάσταση και εκτέλεση</li>
+      <li>Επίλογος</li>
+    </ol>
+  </section>
+
+  <p style="page-break-before: always; break-before: page;">&nbsp;</p>
+
+  <section>
+    <h1>1. Εισαγωγή</h1>
+    <p>
+      Η εφαρμογή που φτιάξαμε λέγεται EventHub και είναι ένα web app για διαχείριση εκδηλώσεων
+      και ηλεκτρονικές κρατήσεις εισιτηρίων. Ο στόχος ήταν να καλύψουμε τους ρόλους που ζητάει
+      η εκφώνηση, δηλαδή guest, attendee, organizer και admin, και να έχουμε μια εφαρμογή που
+      όντως τρέχει από browser και όχι απλά ένα backend χωρίς UI.
+    </p>
+    <p>
+      Γενικά προσπαθήσαμε να κρατήσουμε τη λογική καθαρά χωρισμένη. Το front end κάνει την
+      παρουσίαση και στέλνει requests, ενώ το backend κρατάει τους κανονικούς κανόνες, δηλαδή
+      permissions, bookings, capacity, messaging, exports κλπ. Αυτό το θεωρήσαμε σημαντικό γιατί
+      δεν θέλουμε η ασφάλεια να βασίζεται μόνο σε κουμπιά που κρύβονται στο UI.
+    </p>
+  </section>
+
+  <section>
+    <h1>2. Γενική αρχιτεκτονική</h1>
+    <p>Το project είναι χωρισμένο σε δύο μεγάλα κομμάτια:</p>
+    <ul>
+      <li><code>eventhub-api</code>: Spring Boot backend</li>
+      <li><code>eventhub-frontend</code>: React + Vite frontend</li>
+    </ul>
+    <p>Η βασική ροή είναι η εξής:</p>
+    <pre>React page -> Axios request -> Spring Boot Controller -> Service -> Repository -> H2 DB</pre>
+    <p>
+      Δηλαδή το front end δεν μιλάει ποτέ απευθείας με τη βάση. Πάντα περνάει από REST API.
+      Αυτό κάνει τον κώδικα πιο σωστό και επίσης μας βοηθάει να ελέγχουμε τα requests στο backend.
+    </p>
+  </section>
+
+  <section>
+    <h1>3. Backend και REST API</h1>
+    <p>
+      Το backend είναι με Spring Boot. Το Spring Boot μας δίνει έτοιμο web server, routing,
+      security, validation, database integration και γενικά όλη τη βάση για web backend σε Java.
+      Εμείς γράφουμε controllers, services, repositories, models και DTOs.
+    </p>
+    <p>Τα βασικά layers είναι:</p>
+    <ul>
+      <li><b>Controllers</b>: δέχονται HTTP requests, πχ <code>EventController</code>, <code>BookingController</code>.</li>
+      <li><b>Services</b>: έχουν την πραγματική λογική. Εκεί ελέγχουμε ownership, capacity, permissions κλπ.</li>
+      <li><b>Repositories</b>: μιλάνε με τη βάση μέσω Spring Data JPA/Hibernate.</li>
+      <li><b>Models</b>: Java entities που αντιστοιχούν στους πίνακες.</li>
+      <li><b>DTOs</b>: αντικείμενα για request/response, για να μη στέλνουμε ό,τι να 'ναι.</li>
+    </ul>
+    <p>
+      Παράδειγμα: όταν κάποιος κάνει booking, το request φτάνει στο <code>BookingController</code>,
+      μετά περνάει στο <code>BookingService</code>, εκεί ελέγχεται ότι το event είναι published και ότι
+      υπάρχουν tickets, και στο τέλος το <code>BookingRepository</code> γράφει στη βάση.
+    </p>
+  </section>
+
+  <section>
+    <h1>4. Βάση δεδομένων</h1>
+    <p>
+      Χρησιμοποιούμε H2 local database. H2 είναι database γραμμένη σε Java και local σημαίνει ότι
+      τρέχει μαζί με την εφαρμογή στο δικό μας μηχάνημα, όχι σε κάποιο cloud server. Στο
+      <code>application.properties</code> έχουμε:
+    </p>
+    <pre>spring.datasource.url=jdbc:h2:file:./data/eventhub</pre>
+    <p>
+      Άρα τα δεδομένα αποθηκεύονται σε local αρχεία μέσα στο project. Αυτό είναι αρκετά βολικό για
+      εργασία και demo, γιατί δεν χρειάζεται να στήσουμε ξεχωριστά PostgreSQL ή MySQL.
+    </p>
+    <p>Η βάση κρατάει κυρίως:</p>
+    <ul>
+      <li>users, roles και approval status</li>
+      <li>events και ticket types</li>
+      <li>bookings</li>
+      <li>messages</li>
+      <li>event visits για το recommendation system</li>
+    </ul>
+    <p>
+      Αν η εφαρμογή γινόταν public κανονικά, μάλλον θα αλλάζαμε H2 σε PostgreSQL/MySQL, θα βάζαμε
+      server/cloud deployment και κανονικά environment variables για secrets.
+    </p>
+  </section>
+
+  <section>
+    <h1>5. Authentication, JWT και ασφάλεια</h1>
+    <p>
+      Το login γίνεται με JWT. Ο χρήστης στέλνει username/password, το backend τα ελέγχει, και αν
+      είναι σωστά και ο λογαριασμός είναι approved, επιστρέφει token. Το front end κρατάει το token
+      στο localStorage και μετά το στέλνει στα protected requests:
+    </p>
+    <pre>Authorization: Bearer &lt;token&gt;</pre>
+    <p>
+      Το backend έχει JWT filter. Αν το token είναι valid, φορτώνεται ο user και μπαίνει στο
+      Security Context. Αν δεν είναι valid, ο χρήστης θεωρείται not logged in και το Spring Boot
+      γυρνάει 401 ή 403 ανάλογα με το endpoint.
+    </p>
+    <p>
+      Δεν βασιζόμαστε μόνο στο front end. Αν κάποιος ανοίξει DevTools και κάνει manual request,
+      οι κανόνες ξαναελέγχονται στο backend. Πχ guest δεν μπορεί να κάνει booking γιατί δεν έχει
+      JWT. Organizer δεν μπορεί να κάνει edit event άλλου organizer, γιατί το <code>EventService</code>
+      ελέγχει owner. Επίσης αν κάποιος ζητήσει 1000 εισιτήρια ενώ υπάρχουν 10, κόβεται από το
+      <code>BookingService</code>.
+    </p>
+    <p>
+      Για HTTPS έχουμε local SSL/TLS profile με self-signed certificate μέσα στο
+      <code>src/main/resources/tls/</code>. Για public χρήση θα θέλαμε κανονικό certificate, πχ
+      Let's Encrypt.
+    </p>
+  </section>
+
+  <section>
+    <h1>6. Frontend</h1>
+    <p>
+      Το front end είναι React + Vite. Το React το χρησιμοποιούμε για τη διεπαφή του χρήστη και το
+      Vite για development server και production build. Για routing έχουμε React Router, άρα η
+      εφαρμογή λειτουργεί σαν single page app.
+    </p>
+    <p>Οι βασικές σελίδες είναι:</p>
+    <ul>
+      <li>Login / Register</li>
+      <li>Events και Event Details</li>
+      <li>Create/Edit Event και My Events</li>
+      <li>My Bookings</li>
+      <li>Messages</li>
+      <li>Admin Dashboard</li>
+    </ul>
+    <p>
+      Για HTTP requests χρησιμοποιούμε Axios. Έχουμε κοινό client στο
+      <code>src/api/axios.js</code>, οπότε δεν γράφουμε κάθε φορά χειροκίνητα fetch. Το Axios
+      βάζει και το JWT token στα requests όταν υπάρχει.
+    </p>
+    <p>
+      Το UI είναι custom CSS, με dark theme, cards, rounded panels κλπ. Έχουμε και OpenStreetMap
+      iframe στο event details για να φαίνεται η τοποθεσία της εκδήλωσης.
+    </p>
+  </section>
+
+  <section>
+    <h1>7. Βασικές λειτουργίες της εφαρμογής</h1>
+    <h2>Users και Admin approval</h2>
+    <p>
+      Ο χρήστης κάνει register και μπαίνει ως pending. Ο admin βλέπει τα pending accounts και τα
+      εγκρίνει ή τα απορρίπτει. Αν ο user δεν είναι approved, δεν μπορεί να κάνει κανονικό login.
+    </p>
+    <h2>Events</h2>
+    <p>
+      Organizer ή admin μπορεί να δημιουργήσει event με τίτλο, κατηγορία, χώρο, ημερομηνίες,
+      capacity, ticket types, περιγραφή και media. Το event ξεκινάει ως draft και μετά γίνεται
+      published. Αν ακυρωθεί, γίνεται cancelled και δεν επιτρέπονται νέα bookings.
+    </p>
+    <h2>Bookings</h2>
+    <p>
+      Ο attendee μπορεί να κάνει booking σε published event. Το backend ελέγχει διαθέσιμα tickets,
+      μειώνει το available και κρατάει confirmed booking. Τα bookings τα θεωρούμε final, δηλαδή
+      δεν κάνουμε απλό undo μετά την επιβεβαίωση.
+    </p>
+    <h2>Messages</h2>
+    <p>
+      Τα messages δεν είναι γενικό chat. Είναι δεμένα με event και booking. Ο attendee μπορεί να
+      στείλει μήνυμα στον organizer αφού έχει booking. Ο organizer/admin απαντάει από inbox context,
+      όχι σε οποιονδήποτε.
+    </p>
+    <h2>Exports</h2>
+    <p>
+      Ο admin μπορεί να κάνει export events σε JSON και XML. Το XML ακολουθεί τη λογική της εκφώνησης
+      με Events, Event, TicketTypes, Bookings, Organizer, Status, Media κλπ.
+    </p>
+  </section>
+
+  <section>
+    <h1>8. BMF Bonus - Recommendation System</h1>
+    <p>
+      Για το bonus υλοποιήσαμε recommendation system με Biased Matrix Factorization από το μηδέν,
+      στο <code>RecommendationService</code>. Η ιδέα είναι να προβλέψουμε ποια events μπορεί να
+      αρέσουν σε έναν user με βάση προηγούμενες αλληλεπιδράσεις.
+    </p>
+    <p>
+      Δεν έχουμε ratings με αστέρια, άρα φτιάχνουμε implicit ratings. Ένα event visit μετράει σαν
+      μικρό θετικό signal και ένα confirmed booking σαν δυνατότερο signal:
+    </p>
+    <pre>event visit -> rating 2.0
+confirmed booking -> rating 5.0</pre>
+    <p>
+      Το μοντέλο μαθαίνει user factors και event factors. Επίσης έχει biases, δηλαδή global average,
+      user bias και event bias. Η πρόβλεψη είναι κάπως έτσι:
+    </p>
+    <pre>score = globalAverage + userBias + eventBias + dot(userFactors, eventFactors)</pre>
+    <p>
+      Το training γίνεται με gradient descent. Για κάθε interaction βγάζουμε prediction, βρίσκουμε
+      error, και μετά αλλάζουμε λίγο τα biases και τα factors. Στον κώδικα έχουμε 8 factors, 60
+      iterations, learning rate 0.015 και regularization 0.035.
+    </p>
+    <p>
+      Όταν ο user ανοίγει event details, το front end γράφει visit με
+      <code>POST /api/recommendations/visits</code>. Στη σελίδα Events ζητάμε recommendations με
+      <code>GET /api/recommendations/{userId}</code>. Δεν προτείνουμε events που ο user έχει ήδη
+      δει/κλείσει και κρατάμε μόνο published events.
+    </p>
+    <p>
+      Αν ο user δεν έχει ιστορικό, έχουμε cold start. Εκεί δεν έχει νόημα να κάνουμε προσωπική
+      πρόβλεψη, άρα δείχνουμε popular events με βάση visits και bookings. Ο admin μπορεί επίσης
+      να τρέξει Evaluate BMF και να δει Precision@K, Recall@K, MAP@K, RMSE και train/holdout metrics.
+    </p>
+  </section>
+
+  <section>
+    <h1>9. Εγκατάσταση και εκτέλεση</h1>
+    <h2>Backend</h2>
+    <pre>cd eventhub-api
+./mvnw spring-boot:run</pre>
+    <p>Backend URL: <code>http://localhost:8080</code></p>
+    <p>Swagger: <code>http://localhost:8080/swagger-ui/index.html</code></p>
+    <h2>Frontend</h2>
+    <pre>cd eventhub-frontend
+npm install
+npm run dev</pre>
+    <p>Frontend URL: <code>http://localhost:5173</code></p>
+    <h2>HTTPS local</h2>
+    <pre>cd eventhub-api
+./mvnw spring-boot:run -Dspring-boot.run.profiles=https
+
+cd eventhub-frontend
+npm run dev:https</pre>
+    <h2>Demo accounts</h2>
+    <pre>admin / admin123
+demo-organizer / 123456
+city-events / 123456
+demo-attendee / 123456
+maria21 / 123456
+pending-organizer / 123456</pre>
+    <h2>Tests</h2>
+    <pre>cd eventhub-api
+./mvnw test
+
+cd eventhub-frontend
+npm run build</pre>
+  </section>
+
+  <section>
+    <h1>10. Επίλογος</h1>
+    <p>
+      Συνολικά φτιάξαμε μια πλήρη εφαρμογή για events, bookings, users, messages, exports και
+      recommendations. Το πιο δύσκολο κομμάτι δεν ήταν μόνο να εμφανίζονται οι σελίδες, αλλά να
+      μπαίνουν σωστά τα backend checks, ώστε ένα manual request να μην μπορεί να χαλάσει τη λογική
+      της εφαρμογής.
+    </p>
+    <p>
+      Κάποια σημεία, όπως το delete, θα μπορούσαν σε πιο production περιβάλλον να γίνουν ακόμα πιο
+      αυστηρά, πχ soft delete αντί για hard delete. Για τα πλαίσια της εργασίας όμως κρατήσαμε μια
+      λύση που δουλεύει, είναι κατανοητή και καλύπτει τις απαιτήσεις.
+    </p>
+    <p>
+      Επίσης το BMF δεν είναι production-level recommender, αλλά έχει την βασική ιδέα που ζητήθηκε:
+      from-scratch implementation, implicit feedback από visits/bookings, fallback για cold start
+      και evaluation από τον admin.
+    </p>
+  </section>
+</body>
+</html>

@@ -242,3 +242,9 @@ pending-organizer / 123456
 
 Backend tests: `cd eventhub-api` και `./mvnw test`
 Frontend build: `cd eventhub-frontend` και `npm run build`
+
+## Σχόλιο
+
+Το PDF το φτιάξαμε με HTML και το κάναμε export σε PDF:
+libreoffice --headless --convert-to pdf --outdir . sxediastikes-epiloges-report.html
+cp sxediastikes-epiloges-report.pdf Σχεδιαστικές-Επιλογές-EventHub.pdf
